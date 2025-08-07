@@ -1,0 +1,3 @@
+[submodule "src/FlowbasedOfflineChargingScheduler"]
+	path = src/FlowbasedOfflineChargingScheduler
+	url = https://github.com/lwinschermann/FlowbasedOfflineChargingScheduler
