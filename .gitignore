@@ -1,0 +1,8 @@
+# folders with data and results
+data/
+output/
+
+# externally provided code
+src/EV_charging_simulation.py
+
+
