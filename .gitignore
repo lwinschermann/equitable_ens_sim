@@ -5,4 +5,7 @@ output/
 # externally provided code
 src/EV_charging_simulation.py
 
+# juuust in case 
+*.csv
+*.txt
 
