@@ -6,7 +6,7 @@
 # import csv
 
 #for gurobi model
-# from gurobipy import *
+from gurobipy import *
 # from itertools import product
 
 import os, sys
