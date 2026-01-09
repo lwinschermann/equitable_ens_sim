@@ -8,4 +8,4 @@ src/EV_charging_simulation.py
 # juuust in case 
 *.csv
 *.txt
-
+*.log
