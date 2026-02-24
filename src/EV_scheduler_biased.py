@@ -11,8 +11,8 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
-def g(x):
-    return x**2
+from shared_functions import g
+
 
 """define instance"""
 N = 2
