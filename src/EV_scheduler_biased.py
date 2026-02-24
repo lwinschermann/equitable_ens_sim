@@ -12,20 +12,11 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
 )
 
 from shared_functions import g
+from instance_generation import *
 
 
 """define instance"""
-N = 2
-T = 10
-jobs = [n for n in range(0,N)]
-availability = [[0,1,2,3], [0,7,8,9]]
-energyDemand = [20,30]
-individualEnergyLimit = [3,6]
-individualEnergyMin = [0,0]
-aggregateEnergyLimit = [5 for x in range(0,T)]
-biasES = [300,20] # Yn in current overleaf version
-biasEdemand = [300,20] # Zn in current overleaf version # FIXME add sanity check demand >= energy served for all j.
-alpha = 1
+N, T, tau, jobs, availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, alpha, arrival_time, departure_time = generate_single_day_toy()
 
 """initialize model"""
 model = Model("Create EV charging schedule minimizing ens spread")
