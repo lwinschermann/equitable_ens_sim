@@ -20,6 +20,16 @@ import os, sys
 # from Bookkeeping import Bookkeeping
 # from Optimizer import Optimizer
 
+# solvers
+from src.EV_scheduler_biased import *
+from src.EV_scheduler_llf import *
+from src.EV_scheduler_sllf import *
+
+# instance functions
+from src.instance_generation import *
+
+from src.shared_functions import *
+
 import logging
 logger = logging.getLogger(__name__)
  
