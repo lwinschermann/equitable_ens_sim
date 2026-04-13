@@ -1,7 +1,7 @@
 # import copy
 # import math
 # import matplotlib.pyplot as plt
-# import pandas as pd
+import pandas as pd
 # import statistics
 # import csv
 
@@ -47,66 +47,92 @@ N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, indiv
 # extract d^th day of multi day instance
 availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=0)
 
+# initialize global variables for results
+M = 3
+method_suffix = ['offl', 'sllf', 'llf']
+rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
+
+backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
+'''solve with offline'''
+print('start OFFL')
 for d in range(0,D):
     print('\n start new day d = ', d)
     # extract day d from full instance
     availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
-    
-    # print('availab = ')
-    # print(availability)
-    # print('energy = ')
-    # print(energyDemand)
-    # print('individuallimit = ')
-    # print(individualEnergyLimit)
-    # print('individyalmin = ')
-    # print(individualEnergyMin)
-    # print('aggregatelimit = ')
-    # print(aggregateEnergyLimit)
-    # print('biasES = ')
-    # print(biasES)
-    # print('biasEdamd = ')
-    # print(biasEdemand)
-    # print('arrival = ')
-    # print(arrival_time)
-    # print('departure = ')
-    # print(departure_time)
 
-    '''solve with offline'''
     # start timer
-    #FIXME
+    tic = time.time()
     # solve
     rate, energy_demand = offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit, individualEnergyMin, energyDemand, aggregateEnergyLimit, biasES, biasEdemand)
     # stop timer
-    #FIXME
+    times_all_methods[0][d] = time.time() - tic
+    # save results
+    rates_all_methods[0][d] = rate
     # update Yn and Zn for bias
     if d < D-1:
         biasESs[d+1] = [biasES[n] + energyDemand[n] - energy_demand[n] for n in jobs]
         biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
+    qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=0, dayID=d, jobs=jobs)
 
-    '''solve with SLLF'''
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix)
+backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
+
+'''solve with SLLF'''
+print('start SLLF')
+for d in range(0,D):
+    # print('\n start new day d = ', d)
+    # extract day d from full instance
+    availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+
     # start timer
-    #FIXME
+    tic = time.time()
     # solve
     # rate,laxity,energy_demand,elapsed_time,current_nvec = llf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
     # stop timer
-    #FIXME
+    times_all_methods[1][d] = time.time() - tic
+    # save results
+    rates_all_methods[1][d] = rate
+    qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=1, dayID=d, jobs=jobs)
 
-    '''solve with LLF'''
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix)
+backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
+print(qos_all_methods)
+# print(objective_all_methods)
+print(biasESs)
+print(biasEdemands)
+exit()
+'''solve with LLF'''
+print('start LLF')
+for d in range(0,D):
+    # print('\n start new day d = ', d)
+    # extract day d from full instance
+    availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+
     # start timer
-    #FIXME
+    tic = time.time()
     # solve
     # rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
     # stop timer
-    #FIXME
+    times_all_methods[2][d] = time.time() - tic
+    # save results
+    rates_all_methods[2][d] = rate
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix)
+backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
-    print('biases')
-    print(biasESs)
+'''solve with edf'''
 
-print('final rate')
-print(rate)
-# print(energy_demand)
-print(energyDemands)
+'''solve with rep (remaining energy proportional)'''
+
+'''solve with es (equal share)'''
+
+'''solve with olp (online linear program)'''
+
+'''solve with oa (our formulation)'''
 
 
 
+# save results to csv
+# aggregate rates
 
+
+#FIXME toy example too fast in sllf and llf to record time per day.
