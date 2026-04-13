@@ -10,3 +10,4 @@ src/EV_charging_simulation.py
 *.txt
 *.log
 /output
+*.pyc
