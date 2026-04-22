@@ -44,10 +44,9 @@ def find_J_inverse(jobs, availabilities, d = 0):
     avails_dayd = [] # format is a list of lists. The i-th list contains the sorted indexes of intervals during which EV i is available for charging.
     for j in jobs:
         try:
-            avails_dayd += [[x for x in range(availabilities[0][d][j], availabilities[1][d][j]+1)]]
+            avails_dayd += [[x for x in range(int(availabilities[0][d][j]), int(availabilities[1][d][j]+1))]]
         except:
-            if availabilities[0][d][j] is None:
-                print('None confirmed')
+            if math.isnan(availabilities[0][d][j]):
                 avails_dayd += [[]]
             else: 
                 logger.debug('[WARNING]: Unconsidered case. Check find_J_inverse() function in instance_generation.')
