@@ -20,6 +20,7 @@ def generate_single_day_toy():
 
 """define toy instance accross multiple days"""
 def generate_multiday_toy():
+    print("generate multi day")
     N = 4 # total number of EVs
     T = 10 # total number of timesteps *(later 96)
     D = 3
@@ -29,7 +30,7 @@ def generate_multiday_toy():
     energyDemands = [[10000,30000,10000,30000], [10000,30000,5000,30000], [10000,30000,2000,30000]] # in Wh
     individualEnergyLimits = [[3000,6000,3000,6000] for d in range(0,D)] # in Wh
     individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
-    aggregateEnergyLimits = [[5000 for x in range(0,T)], [10000 for x in range(0,T)], [5000 for x in range(0,T)]] # in Wh
+    aggregateEnergyLimits = [[5000 for x in range(0,T)], [10000 for x in range(0,T)], [5000 for x in range(0,T)]] # in Wh (quarterly)
     biasESs = [[0 for n in jobs] for d in range(0,D)] # Yn in current overleaf version in Wh
     biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version # FIXME add sanity check demand >= energy served for all j. in Wh
     alpha = 0
