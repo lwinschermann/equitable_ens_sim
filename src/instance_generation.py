@@ -67,7 +67,69 @@ def extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimit
 
     return availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time
 
+"""read and interpret asr data"""
+def read_asr(timestep = 900, new_read=False):
+    if not new_read:
+        try:
+            print('test')
+            df = pd.read_parquet('data/asr_data_processed.parquet')
+            print('testd')
+        except:
+            new_read = True
+            print('testdd')
+    if new_read:
+        print('testkk')
+        #FIXME can make it automatic read from https://data.4tu.nl/datasets/80ef3824-3f5d-4e45-8794-3b8791efbd13/2
+        df = pd.read_csv('data/202410DatasetEVOfficeParking_v0.csv', delimiter=';')
+        print(df.columns)
 
+        df['start_datetime'] = pd.to_datetime(df['start_datetime'],format = '%Y-%m-%d %H:%M:%S')
+        df['end_datetime'] = pd.to_datetime(df['end_datetime'],format = '%Y-%m-%d %H:%M:%S')
+
+        # filter a year of data (2024)
+        df = df[(df["start_datetime"] >= dt.datetime(2023, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2023, 1, 31, 23, 59))] #<= dt.datetime(2023, 12, 31, 23, 59))]
+        # start date
+        df['start_date'] = df["start_datetime"].map(lambda t: t.date())
+        # seconds indices 
+        df['start_datetime_seconds'] = df['start_datetime'].dt.hour*3600 + df['start_datetime'].dt.minute*60 + df['start_datetime'].dt.second
+        df['end_datetime_seconds'] = df['end_datetime'].dt.hour*3600 + df['end_datetime'].dt.minute*60 + df['end_datetime'].dt.second 
+        # quarterly indices #note to self: same as t0_900 and t1_900
+        df['start_datetime_quarters'] = df['start_datetime_seconds'].map(lambda t: math.floor(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        df['end_datetime_quarters'] = df['end_datetime_seconds'].map(lambda t: math.ceil(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        #FIXME correct energy demand to be feasible under perfect information
+        # FIXME plot sessions per day. df["start_date"].value_counts()
+
+        #@Martijn for now filtering out EVs that have already charged that day
+        df = (df.groupby(["start_date", "EV_id_x"], as_index=False).first())
+
+        # save df as parquet
+        df.to_parquet('data/asr_data_processed.parquet')
+
+    # asr to multiday
+    N = len(df['EV_id_x'].unique()) # total number of EVs
+    print(N)
+    T = int(3600*24/timestep) # total number of timesteps *(later 96)
+    D = len(df["start_date"].unique()) # total number of days
+    tau = timestep/3600 #e.g., 900/3600 for quarterly resolution
+    jobs = [n for n in range(0,N)]
+    ids = df["EV_id_x"].unique()
+    arrival_times = (df.set_index(["start_date", "EV_id_x"])["start_datetime_quarters"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) #float types now instead of ints. Because of panda nan magic
+    departure_times = (df.set_index(["start_date", "EV_id_x"])["end_datetime_quarters"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) # float types now
+    # print(len([0 for x in ends[230] if not math.isnan(x)]))
+    availabilities = [arrival_times,departure_times] # dimension 2 x D x N
+    energyDemands = (df.set_index(["start_date", "EV_id_x"])["total_energy"].unstack(fill_value=0).apply(lambda x: x*1000).astype(int).reindex(columns=ids).values.tolist()) # in Wh
+    # @Martijn energy limit set to 11 for all EVs now. Do we evaluate ens based on what would have been possible, or what was asked?
+    individualEnergyLimits = [[11000*tau for n in jobs] for d in range(0,D)] # in Wh (quarterly)
+    individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
+    # FIXME define aggregate level based on successrate with sLLF
+    aggregateEnergyLimits = [[5000 for x in range(0,T)], [10000 for x in range(0,T)], [5000 for x in range(0,T)]] # in Wh
+    biasESs = [[0 for n in jobs] for d in range(0,D)] # Yn in current overleaf version in Wh
+    #FIXME could just calculate biasEdemands here? 
+    biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version # FIXME add sanity check demand >= energy served for all j. in Wh
+    alpha = 0
+
+    # FIXME save to parquet and skip all of the generation above if already have an instance saved.
+    return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
 
 
 
