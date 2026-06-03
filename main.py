@@ -58,6 +58,10 @@ def calibrate_power_limit(N, T, D, tau, jobs, availabilities, energyDemands, ind
     # set aggregateEnergyLimits
     Lim_upper = sum(individualEnergyLimits[0])
     Lim_lower = 0
+    overshoot_setpoint = Lim_upper # used to log the last recorded overshoot value
+    overshoot_rate = 1
+    undershoot_setpoint = Lim_lower # used to log the last recorded undershoot value
+    undershoot_rate = 0
 
     #FIXME when testing for a full year, ran into the 'problem' that feasibility is limited by individual powers as well. Impossible to achieve more than 83% success.
     while Lim_upper - Lim_lower > 1:
@@ -73,37 +77,40 @@ def calibrate_power_limit(N, T, D, tau, jobs, availabilities, energyDemands, ind
             # extract day
             availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
             # solve day
-            rate,laxity,energy_demand,elapsed_time,current_nvec = llf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
-            # succesful?
-            # print(energy_demand)
-            # exit()
+            rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
             if sum(energy_demand) < 0.0001:
-                # print('jaay day complete')
                 nr_successes += 1
-            # else:
-            #     print('also jaay, this is relevant to our study')
         # evaluate successrate
         rate_successes = nr_successes/D
         if rate_successes < target_quota:
-            print('we are in the undershoot case. lower limit should be increased from before ', Lim_lower)
+            undershoot_setpoint = Lim_lower + (Lim_upper - Lim_lower)/2
+            undershoot_rate = rate_successes
             Lim_lower = Lim_lower + (Lim_upper - Lim_lower)/2
         else:
-            print('we are in the overshoot case. upper limit should be increased from before ', Lim_lower)
+            overshoot_setpoint = Lim_lower + (Lim_upper - Lim_lower)/2
+            overshoot_rate = rate_successes
             Lim_upper = Lim_lower + (Lim_upper - Lim_lower)/2
 
-        print('success rate = ', rate_successes)
-        print('lim lower = ', Lim_lower)
-        print('lim upper = ', Lim_upper)
-        print(D)
+        # print('success rate = ', rate_successes)
+        # print('lim lower = ', Lim_lower)
+        # print('lim upper = ', Lim_upper)
+        # print(D)
+    
+    # choose between last recorded over and undershoot (criterium: absolute closer to target)
+    candidate_setpoints = np.array([overshoot_setpoint, undershoot_setpoint])
+    candidate_rates = np.array([overshoot_rate, undershoot_rate])
+    setpoint_index = np.argmin(np.array([abs(overshoot_rate - target_quota), abs(undershoot_rate - target_quota)])) 
+
     # warning if success rate outside of tolerance.
-    print(abs(rate_successes - target_quota))
-    if abs(rate_successes - target_quota) > 0.01:
-        print('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(rate_successes, target_quota))
-        logger.info('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(rate_successes, target_quota))
-    return 2
+    if abs(candidate_rates[setpoint_index] - target_quota) > 0.01:
+        print('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(candidate_rates[setpoint_index], target_quota))
+        logger.info('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(candidate_rates[setpoint_index], target_quota))
+        
+    return candidate_setpoints[setpoint_index]
 
 x = calibrate_power_limit(N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times, target_quota = 0.854)
-print('x = ', x)
+
+
 exit()
 
 
