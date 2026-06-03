@@ -1,3 +1,4 @@
+from src.EV_scheduler_sllf import *
 """define toy instance"""
 def generate_single_day_toy():
     N = 4 # total number of EVs
@@ -68,8 +69,81 @@ def extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimit
 
     return availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time
 
+"""determine power level based on target success rate"""
+def calibrate_power_limit(T, D, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, biasESs, biasEdemands, arrival_times, departure_times, target_quota = 0.854): 
+    # set aggregateEnergyLimits
+    Lim_upper = sum(individualEnergyLimits[0])
+    Lim_lower = 0
+    overshoot_setpoint = Lim_upper # used to log the last recorded overshoot value
+    overshoot_rate = 1
+    undershoot_setpoint = Lim_lower # used to log the last recorded undershoot value
+    undershoot_rate = 0
+
+    #FIXME when testing for a full year, ran into the 'problem' that feasibility is limited by individual powers as well. Impossible to achieve more than 83% success.
+    while Lim_upper - Lim_lower > 1:
+        aggregateEnergyLimits = [[int(Lim_lower + (Lim_upper - Lim_lower)/2) for x in range(0,T)] for d in range(0,D)]
+
+        # initialize counter 
+        nr_successes = 0
+        # solve with SLLF
+        for d in range(0,D):
+            # print('d = ', d)
+            # extract day
+            availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+            # solve day
+            rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
+            if sum(energy_demand) < 0.0001:
+                nr_successes += 1
+        # evaluate successrate
+        rate_successes = nr_successes/D
+        if rate_successes < target_quota:
+            undershoot_setpoint = int(Lim_lower + (Lim_upper - Lim_lower)/2)
+            undershoot_rate = rate_successes
+            Lim_lower = int(Lim_lower + (Lim_upper - Lim_lower)/2)
+        else:
+            overshoot_setpoint = int(Lim_lower + (Lim_upper - Lim_lower)/2)
+            overshoot_rate = rate_successes
+            Lim_upper = int(Lim_lower + (Lim_upper - Lim_lower)/2)
+
+        # print('success rate = ', rate_successes)
+        # print('lim lower = ', Lim_lower)
+        # print('lim upper = ', Lim_upper)
+        # print(D)
+    
+    # choose between last recorded over and undershoot (criterium: absolute closer to target)
+    candidate_setpoints = np.array([math.floor(overshoot_setpoint), math.ceil(undershoot_setpoint)])
+    candidate_rates = np.array([overshoot_rate, undershoot_rate])
+    print(np.array([(overshoot_setpoint), (undershoot_setpoint)]))
+    print(candidate_rates)
+    print(candidate_setpoints)
+    setpoint_index = np.argmin(np.array([abs(overshoot_rate - target_quota), abs(undershoot_rate - target_quota)])) 
+
+    aggregateEnergyLimits = [[candidate_setpoints[setpoint_index] for x in range(0,T)] for d in range(0,D)]
+    # aggregateEnergyLimits = [[55944 for x in range(0,T)] for d in range(0,D)]
+
+    # initialize counter 
+    nr_successes = 0
+    # solve with SLLF
+    for d in range(0,D):
+        # extract day
+        availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+        # solve day
+        rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
+        if sum(energy_demand) < 0.0001:
+            nr_successes += 1
+    # evaluate successrate
+    rate_successes = nr_successes/D
+    print(rate_successes)
+
+    # warning if success rate outside of tolerance.
+    if abs(rate_successes - target_quota) > 0.01:
+        print('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(rate_successes, target_quota))
+        logger.info('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(rate_successes, target_quota))
+        
+    return int(candidate_setpoints[setpoint_index])
+
 """read and interpret asr data"""
-def read_asr(timestep = 900, new_read=False):
+def read_asr(timestep = 900, new_read=False, calibrate_setpoint = True):
     if not new_read:
         try:
             print('test')
@@ -124,12 +198,16 @@ def read_asr(timestep = 900, new_read=False):
     # @Martijn energy limit set to 11 for all EVs now. Do we evaluate ens based on what would have been possible, or what was asked?
     individualEnergyLimits = [[11000*tau for n in jobs] for d in range(0,D)] # in Wh (quarterly)
     individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
-    # FIXME define aggregate level based on successrate with sLLF
-    aggregateEnergyLimits = [[5000 for x in range(0,T)], [10000 for x in range(0,T)], [5000 for x in range(0,T)]] # in Wh
     biasESs = [[0 for n in jobs] for d in range(0,D)] # Yn in current overleaf version in Wh
     #FIXME could just calculate biasEdemands here? 
     biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version # FIXME add sanity check demand >= energy served for all j. in Wh
     alpha = 0
+    # define aggregate level based on successrate with sLLF
+    if calibrate_setpoint:
+        setpoint = calibrate_power_limit( T, D, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, biasESs, biasEdemands, arrival_times, departure_times, target_quota = 0.854)
+    else:
+        setpoint = 52847 # integer enforced. 1 month static value
+    aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
 
     # FIXME save to parquet and skip all of the generation above if already have an instance saved.
     return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
