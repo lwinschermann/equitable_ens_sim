@@ -97,6 +97,8 @@ def read_asr(timestep = 900, new_read=False):
         # quarterly indices #note to self: same as t0_900 and t1_900
         df['start_datetime_quarters'] = df['start_datetime_seconds'].map(lambda t: math.floor(t/900))#math.ceil(df['start_datetime_seconds']/900)
         df['end_datetime_quarters'] = df['end_datetime_seconds'].map(lambda t: math.ceil(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        # adjust midnight departures to 95 #FIXME reflect on better solutions. This is a quick hack. 
+        df.loc[df['end_datetime_quarters'] >= 96, 'end_datetime_quarters'] = 95
         #FIXME correct energy demand to be feasible under perfect information
         # FIXME plot sessions per day. df["start_date"].value_counts()
 
