@@ -54,6 +54,59 @@ M = 3
 method_suffix = ['offl', 'sllf', 'llf']
 rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
 
+def calibrate_power_limit(N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times, target_quota = 0.854): 
+    # set aggregateEnergyLimits
+    Lim_upper = sum(individualEnergyLimits[0])
+    Lim_lower = 0
+
+    #FIXME when testing for a full year, ran into the 'problem' that feasibility is limited by individual powers as well. Impossible to achieve more than 83% success.
+    while Lim_upper - Lim_lower > 1:
+        
+        print('\n')
+        aggregateEnergyLimits = [[Lim_lower + (Lim_upper - Lim_lower)/2 for x in range(0,T)] for d in range(0,D)]
+
+        # initialize counter 
+        nr_successes = 0
+        # solve with SLLF
+        for d in range(0,D):
+            # print('d = ', d)
+            # extract day
+            availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+            # solve day
+            rate,laxity,energy_demand,elapsed_time,current_nvec = llf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
+            # succesful?
+            # print(energy_demand)
+            # exit()
+            if sum(energy_demand) < 0.0001:
+                # print('jaay day complete')
+                nr_successes += 1
+            # else:
+            #     print('also jaay, this is relevant to our study')
+        # evaluate successrate
+        rate_successes = nr_successes/D
+        if rate_successes < target_quota:
+            print('we are in the undershoot case. lower limit should be increased from before ', Lim_lower)
+            Lim_lower = Lim_lower + (Lim_upper - Lim_lower)/2
+        else:
+            print('we are in the overshoot case. upper limit should be increased from before ', Lim_lower)
+            Lim_upper = Lim_lower + (Lim_upper - Lim_lower)/2
+
+        print('success rate = ', rate_successes)
+        print('lim lower = ', Lim_lower)
+        print('lim upper = ', Lim_upper)
+        print(D)
+    # warning if success rate outside of tolerance.
+    print(abs(rate_successes - target_quota))
+    if abs(rate_successes - target_quota) > 0.01:
+        print('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(rate_successes, target_quota))
+        logger.info('[WARNING]: Your set powerlimit achieves successrates that significantly deviate from the target quota. {} (achieved) vs. {} (target)'.format(rate_successes, target_quota))
+    return 2
+
+x = calibrate_power_limit(N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times, target_quota = 0.854)
+print('x = ', x)
+exit()
+
+
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 '''solve with offline'''
 print('start OFFL')
