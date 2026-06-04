@@ -1,4 +1,16 @@
 from src.EV_scheduler_sllf import *
+
+import os
+import logging
+logger = logging.getLogger(__name__)
+ 
+logging.basicConfig( # write logger.info for messages and warnings, if for debugging, write logger.debug. Saved to file.
+    filename= os.path.join('output/log', 'output.log'),  
+    filemode='a',
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
 """define toy instance"""
 def generate_single_day_toy():
     N = 4 # total number of EVs
