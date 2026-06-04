@@ -93,20 +93,20 @@ for d in range(0,D):
     # start timer
     tic = time.time()
     # solve
-    # rate,laxity,energy_demand,elapsed_time,current_nvec = llf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
+    rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
     # stop timer
     times_all_methods[1][d] = time.time() - tic
     # save results
-    rates_all_methods[1][d] = rate
+    rates_all_methods[1][d][:, :len(rate[0])] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=1, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 1, method_suffix = method_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 print(qos_all_methods)
 # print(objective_all_methods)
 print(biasESs)
 print(biasEdemands)
-exit()
+
 '''solve with LLF'''
 print('start LLF')
 for d in range(0,D):
@@ -121,8 +121,8 @@ for d in range(0,D):
     # stop timer
     times_all_methods[2][d] = time.time() - tic
     # save results
-    rates_all_methods[2][d] = rate
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix)
+    rates_all_methods[2][d][:, :len(rate[0])] = rate
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 2, method_suffix = method_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with edf'''
