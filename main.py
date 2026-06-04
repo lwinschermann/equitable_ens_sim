@@ -53,10 +53,6 @@ availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregat
 M = 3
 method_suffix = ['offl', 'sllf', 'llf']
 rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
-# exit()
-
-exit()
-
 
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 '''solve with offline'''
