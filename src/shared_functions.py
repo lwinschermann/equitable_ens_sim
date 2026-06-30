@@ -82,6 +82,17 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
 
     # save qos
 
+    # save qos
+    qos_header = ["es_i_rel", "es_i_abs", "edemand_i_abs", "edemand_i_abs_cumulative", "es_i_rel_cumulative"]
+    for d in range(0,qos_all_methods.shape[2]):
+        print(qos_all_methods[:,method_idx,d,:].T)
+        # print(qos_all_methods[:,method_idx,d,:].T.shape)
+        # print(qos_all_methods[:,method_idx,d,:].shape)
+        df = pd.DataFrame(qos_all_methods[:,method_idx,d,:].T, columns=qos_header)
+        df.to_csv('output/qos/qos_{}_{}.csv'.format(method_suffix[method_idx],d), sep = ';') # rows = individual EV, column = specific qos metric. One file per method and day.
+        exit()
+    # print(qos_all_methods)
+    exit()
     return
 
 '''-------------------------------------------------------------'''
