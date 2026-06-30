@@ -41,7 +41,7 @@ def backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_metho
 
 def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_remain, energy_original, methodID, dayID, jobs):
     # relative es
-    qos_all_methods[0][methodID][dayID] = [(energy_original[n] - energy_remain[n])/energy_original[n] for n in jobs]
+    qos_all_methods[0][methodID][dayID] = [(energy_original[n] - energy_remain[n])/np.where(energy_original[n]==0, 1, energy_original[n]) for n in jobs] # do replace 0 by 1 safety!! #FIXME
     # absolute es
     qos_all_methods[1][methodID][dayID] = [(energy_original[n] - energy_remain[n]) for n in jobs]
     # absolute slot e demand
