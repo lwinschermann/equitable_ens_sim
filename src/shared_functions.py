@@ -65,9 +65,10 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
 
 def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix):
     # save rates (in energy! quarterly simulations, so plot with a factor 4 off.)
-    rate_header = [str('EV')+str(n) for n in range(0,rates_all_methods.shape[2])]
-    for d in range(0,rates_all_methods.shape[1]):
-        df = pd.DataFrame(rates_all_methods[method_idx][d].T, columns=rate_header)
+    rate_header = [str('EV')+str(n) for n in range(0,rates_all_methods.shape[2])] + [str('agg')]
+    rates_all_methods_agg = rates_all_methods = np.concatenate((rates_all_methods, rates_all_methods.sum(axis=2, keepdims=True)), axis=2)
+    for d in range(0,rates_all_methods_agg.shape[1]):
+        df = pd.DataFrame(rates_all_methods_agg[method_idx][d].T, columns=rate_header)
         df.to_csv('output/rates/rates_{}_{}.csv'.format(method_suffix[method_idx],d), sep = ';')
   
     # save times
