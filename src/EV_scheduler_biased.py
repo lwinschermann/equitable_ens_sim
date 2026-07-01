@@ -24,6 +24,7 @@ def offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit,indi
 
     #add division by zero safeguard. If energydemand is zero, have an extra term ready. also applies to energy demand bias.
     safety = [1 if x == 0 else 0 for x in energyDemand]
+    safety2 = [1 if x == 0 else 0 for x in [energyDemand[y] + biasEdemand[y] for y in range(0, len(energyDemand))]]
     #FIXME alternatively (faster computation) use jobs as mask. Only consider those that have pos energy demand.
 
     """initialize model"""
@@ -45,7 +46,7 @@ def offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit,indi
     # sum (sum relative ens)^2
     # model.setObjective(quicksum(g(1 - (quicksum(x[(n,t)] for t in availability[n])+biasES[n])/(energyDemand[n]+biasEdemand[n])) for n in jobs), sense = GRB.MINIMIZE) # old version. Suggested to change on 8 Jan 2025. Response pending. 
     # early January version: model.setObjective(quicksum(g((1+alpha) - quicksum(x[(n,t)] for t in availability[n])/energyDemand[n] - alpha*biasES[n]/biasEdemand[n]) for n in jobs), sense = GRB.MINIMIZE)
-    model.setObjective(quicksum(g(1 - alpha*quicksum(x[(n,t)] for t in availability[n])/(energyDemand[n]+safety[n]) - (1-alpha)*(quicksum(x[(n,t)] for t in availability[n])+biasES[n])/(energyDemand[n]+biasEdemand[n]+safety[n])) for n in jobs), sense = GRB.MINIMIZE)
+    model.setObjective(quicksum(g(1 - alpha*quicksum(x[(n,t)] for t in availability[n])/(energyDemand[n]+safety[n]) - (1-alpha)*(quicksum(x[(n,t)] for t in availability[n])+biasES[n])/(energyDemand[n]+biasEdemand[n]+safety2[n])) for n in jobs), sense = GRB.MINIMIZE)
     model.update()
 
     """constraints"""
