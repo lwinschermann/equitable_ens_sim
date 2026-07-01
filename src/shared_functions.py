@@ -54,10 +54,11 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
 
     # objective update
     # g for various alpha
-    for counter, alpha in enumerate([x/10 for x in range(0,10+1)]):
+    for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
+        # fixed methodID and dayID. 
         print(counter, alpha)
-        # objective_all_methods[counter]][methodID][dayID] = magic g function with my alpha
-        #FIXME
+        per_entry = g(1- alpha * ( qos_all_methods[1][methodID][dayID] / np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[2][methodID][dayID]) ) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
+        objective_all_methods[counter][methodID][dayID] = per_entry[energy_original != 0].sum()   # we only consider the EVs that are present today. # FIXME should that be EVs that have been present at all before?
 
 
 

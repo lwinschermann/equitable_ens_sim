@@ -62,6 +62,8 @@ def offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit,indi
     # print objective value
     print('objective LP = ', model.ObjVal)
     # FIXME compare to manually computed value for only relevant jobs. As in, without the skewed result of the safety variable. 
+    if abs(model.ObjVal - model.getObjective().getValue()) > 0.000001:
+        logger.error('Something funky is happening in the gurobi model. model.ObjVal does not match model.getObjective().getValue(). Manual reconstruction confirmed that the latter is giving the correct value. The cause of the mismatch has not been found.')
 
     """format output"""
     rate = np.zeros((N,T))
