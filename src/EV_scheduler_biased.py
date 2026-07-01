@@ -52,6 +52,8 @@ def offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit,indi
     """constraints"""
     # resource constraint aggregate energy
     model.addConstrs((aggregateEnergyLimit[t] >= quicksum(x[(n,t)] for n in jobs if t in availability[n]) for t in range(0,T)), name='aggregate energy constraint')
+    # energy demand constraint.
+    model.addConstrs((energyDemand[n] >= quicksum(x[(n,t)] for t in availability[n]) for n in jobs), name='individual energy demand constraint')
 
     """solve"""
     model.optimize()
