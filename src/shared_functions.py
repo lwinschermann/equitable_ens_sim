@@ -17,7 +17,7 @@ def g(x):
 
 ''' ----------------bookkeeping related-------------------'''
 
-def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 5, nr_objectives = 6):
+def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 5, nr_objectives = 19):
     rates_all_methods = np.zeros([nr_methods, nr_days, nr_jobs, nr_ticks])
     times_all_methods = np.zeros([nr_methods, nr_days])
     objective_all_methods = np.zeros([nr_objectives, nr_methods, nr_days]) # recorded objectives in order: 
@@ -60,8 +60,24 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
         per_entry = g(1- alpha * ( qos_all_methods[1][methodID][dayID] / np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[2][methodID][dayID]) ) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
         objective_all_methods[counter][methodID][dayID] = per_entry[energy_original != 0].sum()   # we only consider the EVs that are present today. # FIXME should that be EVs that have been present at all before?
 
+    # flatness (12th (therefore index 11) entry) assuming quarterly energy
+    rate_agg = np.sum(rate, axis=0, keepdims=True)[0] # 96 entry long array. ready for use. 
+    objective_all_methods[11][methodID][dayID] = 4 * np.sum(np.square(rate_agg))
+    # peak (13th (therefore index 12) entry) in power [W] assuming quarterly energy
+    objective_all_methods[12][methodID][dayID] = max(rate_agg)/4
+    # avg daily rel es stuff. (14th (therefore index 13) entry) -- only considering EVs that have been present today
+    objective_all_methods[13][methodID][dayID] = np.average([a for a,b in zip(qos_all_methods[0][methodID][dayID], qos_all_methods[2][methodID][dayID]) if b!=0]) 
+    # worst case daily rel es stuff. (15th (therefore index 14) entry) -- only considering EVs that have been present today
+    objective_all_methods[14][methodID][dayID] = min([a for a,b in zip(qos_all_methods[0][methodID][dayID], qos_all_methods[2][methodID][dayID]) if b!=0]) 
+    # total absolute daily es stuff (16th (therefore index 15) entry)
+    objective_all_methods[15][methodID][dayID] = sum(qos_all_methods[1][methodID][dayID])
+    # total absolute cumulative es stuff (17th (therefore index 16) entry)
+    objective_all_methods[16][methodID][dayID] = sum(qos_all_methods[3][methodID][dayID])
+    # worst case cumulative es stuff (18th (therefore index 17) entry) -- only considering EVs that have been present so far
+    objective_all_methods[17][methodID][dayID] = min([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
+    objective_all_methods[18][methodID][dayID] = dayID
 
-
+    print(objective_all_methods[:, methodID, dayID])
     return qos_all_methods, objective_all_methods
 
 def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix):
@@ -80,6 +96,9 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     df.to_csv('output/times/times_{}.csv'.format(data_suffix[data_idx]), sep = ';')
       
     # save objective
+    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day"]
+    df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
+    df.to_csv('output/objs/objs_{}_{}.csv'.format(data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
     # save qos
 
