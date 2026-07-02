@@ -52,6 +52,7 @@ availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregat
 # initialize global variables for results
 M = 3
 method_suffix = ['offl', 'sllf', 'llf']
+data_suffix = ['asr']
 rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
 
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
@@ -76,7 +77,7 @@ for d in range(0,D):
         biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=0, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with SLLF'''
@@ -96,7 +97,7 @@ for d in range(0,D):
     rates_all_methods[1][d][:, :len(rate[0])] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=1, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 1, method_suffix = method_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 1, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 print(qos_all_methods)
 # print(objective_all_methods)
@@ -118,7 +119,7 @@ for d in range(0,D):
     times_all_methods[2][d] = time.time() - tic
     # save results
     rates_all_methods[2][d][:, :len(rate[0])] = rate
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 2, method_suffix = method_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 2, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with edf'''
