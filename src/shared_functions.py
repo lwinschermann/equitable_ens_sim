@@ -44,7 +44,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     qos_all_methods[0][methodID][dayID] = [(energy_original[n] - energy_remain[n])/np.where(energy_original[n]==0, 1, energy_original[n]) for n in jobs] # do replace 0 by 1 safety!! #FIXME
     # absolute es
     qos_all_methods[1][methodID][dayID] = [(energy_original[n] - energy_remain[n]) for n in jobs]
-    # absolute slot e demand
+    # absolute daily e demand
     qos_all_methods[2][methodID][dayID] = [energy_original[n] for n in jobs]
     # absolute cumulative e demand
     qos_all_methods[3][methodID][dayID] = [sum(qos_all_methods[2][methodID][:dayID+1][:])[n] for n in jobs]
@@ -55,8 +55,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # objective update
     # g for various alpha
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
-        # fixed methodID and dayID. 
-        print(counter, alpha)
+        # fixed methodID and dayID. #FIXME only those that are present today?? or have been present at all?
         per_entry = g(1- alpha * ( qos_all_methods[1][methodID][dayID] / np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[2][methodID][dayID]) ) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
         objective_all_methods[counter][methodID][dayID] = per_entry[energy_original != 0].sum()   # we only consider the EVs that are present today. # FIXME should that be EVs that have been present at all before?
 
@@ -100,18 +99,15 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
     df.to_csv('output/objs/objs_{}_{}.csv'.format(data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
-    # save qos
 
     # save qos
     qos_header = ["es_i_rel", "es_i_abs", "edemand_i_abs", "edemand_i_abs_cumulative", "es_i_rel_cumulative"]
     for d in range(0,qos_all_methods.shape[2]):
-        print(qos_all_methods[:,method_idx,d,:].T)
         # print(qos_all_methods[:,method_idx,d,:].T.shape)
         # print(qos_all_methods[:,method_idx,d,:].shape)
         df = pd.DataFrame(qos_all_methods[:,method_idx,d,:].T, columns=qos_header)
         df.to_csv('output/qos/qos_{}_{}_{}.csv'.format(data_suffix[data_idx],method_suffix[method_idx],d), sep = ';') # rows = individual EV, column = specific qos metric. One file per method and day.
     # print(qos_all_methods)
-    exit()
     return
 
 '''-------------------------------------------------------------'''

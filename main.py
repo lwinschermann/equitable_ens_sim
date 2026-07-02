@@ -99,10 +99,8 @@ for d in range(0,D):
 
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 1, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
-print(qos_all_methods)
-# print(objective_all_methods)
-print(biasESs)
-print(biasEdemands)
+
+exit()
 
 '''solve with LLF'''
 print('start LLF')
