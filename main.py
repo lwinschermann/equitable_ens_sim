@@ -50,35 +50,39 @@ df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, i
 availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=0)
 
 # initialize global variables for results
-M = 3
-method_suffix = ['offl', 'sllf', 'llf']
+method_suffix = ['offl_a00', 'offl_a01', 'offl_a02', 'offl_a03', 'offl_a04', 'offl_a05', 'offl_a06', 'offl_a07', 'offl_a08', 'offl_a09', 'offl_a10', 'sllf', 'llf', 'edf', 'rep', 'es', 'fcfs', 'olp', 'oa']
+M = len(method_suffix)
 data_suffix = ['asr']
 rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
 
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
-'''solve with offline'''
-print('start OFFL')
-for d in range(0,D):
-    print('\n start new day d = ', d)
-    # extract day d from full instance
-    availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
 
-    # start timer
-    tic = time.time()
-    # solve
-    rate, energy_demand = offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit, individualEnergyMin, energyDemand, aggregateEnergyLimit, biasES, biasEdemand)
-    # stop timer
-    times_all_methods[0][d] = time.time() - tic
-    # save results
-    rates_all_methods[0][d] = rate
-    # update Yn and Zn for bias
-    if d < D-1:
-        biasESs[d+1] = [biasES[n] + energyDemand[n] - energy_demand[n] for n in jobs]
-        biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
-    qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=0, dayID=d, jobs=jobs)
+# FIXME data idx placeholder depending on dataset. not hardcoded. 
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 0, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
-backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
+for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
+    print('start OFFL with alpha ', alpha)    
+    for d in range(0,D):
+        print('\n start new day d = ', d)
+        # extract day d from full instance
+        availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+        print(biasES)
+        print(biasEdemand)
+        # start timer
+        tic = time.time()
+        # solve
+        rate, energy_demand = offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit, individualEnergyMin, energyDemand, aggregateEnergyLimit, biasES, biasEdemand)
+        # stop timer
+        times_all_methods[int(10*alpha)][d] = time.time() - tic
+        # save results
+        rates_all_methods[int(10*alpha)][d] = rate
+        # update Yn and Zn for bias
+        if d < D-1:
+            biasESs[d+1] = [biasES[n] + energyDemand[n] - energy_demand[n] for n in jobs]
+            biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
+        qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
+
+    finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = int(10*alpha), method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+    backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with SLLF'''
 print('start SLLF')
@@ -94,13 +98,11 @@ for d in range(0,D):
     # stop timer
     times_all_methods[1][d] = time.time() - tic
     # save results
-    rates_all_methods[1][d][:, :len(rate[0])] = rate
-    qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=1, dayID=d, jobs=jobs)
+    qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 1, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
-exit()
 
 '''solve with LLF'''
 print('start LLF')
@@ -117,7 +119,10 @@ for d in range(0,D):
     times_all_methods[2][d] = time.time() - tic
     # save results
     rates_all_methods[2][d][:, :len(rate[0])] = rate
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 2, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+    times_all_methods[12][d] = time.time() - tic
+    # save results FIXME there is no eval here???
+    rates_all_methods[12][d][:, :len(rate[0])] = rate
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 12, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with edf'''
