@@ -24,6 +24,7 @@ import os, sys
 from src.EV_scheduler_biased import *
 from src.EV_scheduler_llf import *
 from src.EV_scheduler_sllf import *
+from src.EV_scheduler_fcfs import *
 from src.EV_scheduler_edf import *
 
 # instance functions

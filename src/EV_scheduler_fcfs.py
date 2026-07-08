@@ -14,7 +14,7 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
 )
 
 ###############################################################################
-#################### optimal offline algorithm single day #####################
+#################### first come first serve algorithm single day #####################
 ###############################################################################
 
 # """define instance"""
