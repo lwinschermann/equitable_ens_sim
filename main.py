@@ -118,9 +118,6 @@ for d in range(0,D):
     # solve
     # rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
     # stop timer
-    times_all_methods[2][d] = time.time() - tic
-    # save results
-    rates_all_methods[2][d][:, :len(rate[0])] = rate
     times_all_methods[12][d] = time.time() - tic
     # save results FIXME there is no eval here???
     rates_all_methods[12][d][:, :len(rate[0])] = rate
