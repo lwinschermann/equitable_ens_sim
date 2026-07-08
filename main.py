@@ -59,6 +59,7 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 
 # FIXME data idx placeholder depending on dataset. not hardcoded. 
 
+'''solve with offline'''
 for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
     print('start OFFL with alpha ', alpha)    
     for d in range(0,D):
@@ -96,8 +97,9 @@ for d in range(0,D):
     # solve
     rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
     # stop timer
-    times_all_methods[1][d] = time.time() - tic
+    times_all_methods[11][d] = time.time() - tic
     # save results
+    rates_all_methods[11][d][:, :len(rate[0])] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
