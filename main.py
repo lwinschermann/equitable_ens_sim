@@ -84,7 +84,7 @@ for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
             biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
         qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
 
-    finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = int(10*alpha), method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+    finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = int(10*alpha), method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
     backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with SLLF'''
@@ -104,7 +104,7 @@ for d in range(0,D):
     rates_all_methods[11][d][:, :len(rate[0])] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 
@@ -123,7 +123,7 @@ for d in range(0,D):
     times_all_methods[12][d] = time.time() - tic
     # save results FIXME there is no eval here???
     rates_all_methods[12][d][:, :len(rate[0])] = rate
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 12, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 12, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with edf'''
@@ -143,7 +143,7 @@ for d in range(0,D):
     rates_all_methods[13][d] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=13, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 13, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 13, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with rep (remaining energy proportional)'''
@@ -167,7 +167,7 @@ for d in range(0,D):
     rates_all_methods[16][d] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=16, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 16, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 16, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with olp (online linear program)'''

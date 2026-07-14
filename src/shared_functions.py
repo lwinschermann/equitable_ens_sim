@@ -85,19 +85,19 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     rates_all_methods_agg = rates_all_methods = np.concatenate((rates_all_methods, rates_all_methods.sum(axis=2, keepdims=True)), axis=2)
     for d in range(0,rates_all_methods_agg.shape[1]):
         df = pd.DataFrame(rates_all_methods_agg[method_idx][d].T, columns=rate_header)
-        df.to_csv('output/rates/rates_{}_{}_{}.csv'.format(data_suffix[data_idx],method_suffix[method_idx],d), sep = ';')
+        df.to_csv('output/rates/rates_{}{}_{}_{}.csv'.format(optional_prefix,data_suffix[data_idx],method_suffix[method_idx],d), sep = ';')
 
     # save times
     if len(method_suffix) != times_all_methods.shape[0]:
         logger.error('Number of method suffixes does not fit number of methods in times_all_methods. #ms, #tam = {}, {}'.format(len(method_suffix), times_all_methods.shape[0]))
     times_header = method_suffix 
     df = pd.DataFrame(times_all_methods.T, columns=times_header)
-    df.to_csv('output/times/times_{}.csv'.format(data_suffix[data_idx]), sep = ';')
+    df.to_csv('output/times/times_{}{}.csv'.format(optional_prefix,data_suffix[data_idx]), sep = ';')
       
     # save objective
     obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day"]
     df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
-    df.to_csv('output/objs/objs_{}_{}.csv'.format(data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
+    df.to_csv('output/objs/objs_{}{}_{}.csv'.format(optional_prefix, data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
 
     # save qos
@@ -106,7 +106,7 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
         # print(qos_all_methods[:,method_idx,d,:].T.shape)
         # print(qos_all_methods[:,method_idx,d,:].shape)
         df = pd.DataFrame(qos_all_methods[:,method_idx,d,:].T, columns=qos_header)
-        df.to_csv('output/qos/qos_{}_{}_{}.csv'.format(data_suffix[data_idx],method_suffix[method_idx],d), sep = ';') # rows = individual EV, column = specific qos metric. One file per method and day.
+        df.to_csv('output/qos/qos_{}{}_{}_{}.csv'.format(optional_prefix,data_suffix[data_idx],method_suffix[method_idx],d), sep = ';') # rows = individual EV, column = specific qos metric. One file per method and day.
     # print(qos_all_methods)
     return
 
