@@ -17,7 +17,7 @@ def g(x):
 
 ''' ----------------bookkeeping related-------------------'''
 
-def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 5, nr_objectives = 19):
+def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 7, nr_objectives = 23):
     rates_all_methods = np.zeros([nr_methods, nr_days, nr_jobs, nr_ticks])
     times_all_methods = np.zeros([nr_methods, nr_days])
     objective_all_methods = np.zeros([nr_objectives, nr_methods, nr_days]) # recorded objectives in order: 
@@ -50,7 +50,12 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     qos_all_methods[3][methodID][dayID] = [sum(qos_all_methods[2][methodID][:dayID+1][:])[n] for n in jobs]
     # relative cumulative es
     qos_all_methods[4][methodID][dayID] = [sum(qos_all_methods[1][methodID][:dayID+1][:])[n]/qos_all_methods[3][methodID][dayID][n] for n in jobs]
-    
+    # binary whether EV has an active session today or no
+    qos_all_methods[5][methodID][dayID] = [np.where(energy_original[n]==0, 0, 1) for n in jobs]
+    # relative cumulative number of sessions
+    qos_all_methods[6][methodID][dayID] = [sum(qos_all_methods[5][methodID][:dayID+1][:])[n] for n in jobs]
+
+
 
     # objective update
     # g for various alpha
