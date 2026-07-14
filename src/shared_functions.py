@@ -93,7 +93,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     print(objective_all_methods[:, methodID, dayID])
     return qos_all_methods, objective_all_methods
 
-def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix):
+def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix, optional_prefix):
     # save rates (in energy! quarterly simulations, so plot with a factor 4 off.)
     rate_header = [str('EV')+str(n) for n in range(0,rates_all_methods.shape[2])] + [str('agg')]
     rates_all_methods_agg = rates_all_methods = np.concatenate((rates_all_methods, rates_all_methods.sum(axis=2, keepdims=True)), axis=2)
