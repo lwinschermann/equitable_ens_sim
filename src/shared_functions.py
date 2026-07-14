@@ -75,6 +75,15 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # worst case cumulative es stuff (18th (therefore index 17) entry) -- only considering EVs that have been present so far
     objective_all_methods[17][methodID][dayID] = min([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
     objective_all_methods[18][methodID][dayID] = dayID
+    # average cumulative es stuff (20th and therefore index 19 entry) -- only considering EVs that have been present so far
+    objective_all_methods[19][methodID][dayID] = np.mean([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
+    # median cumulative es stuff (21th and therefore index 20 entry) -- only considering EVs that have been present so far
+    objective_all_methods[20][methodID][dayID] = np.median([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
+    # 95 percentile worst cumulative es () -- only considering EVs that have been present so far
+    objective_all_methods[21][methodID][dayID] = np.percentile([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0], 95)
+    # 5 percentile worst cumulative es () -- only considering EVs that have been present so far
+    objective_all_methods[22][methodID][dayID] = np.percentile([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0], 5)
+
 
     print(objective_all_methods[:, methodID, dayID])
     return qos_all_methods, objective_all_methods
@@ -95,13 +104,13 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     df.to_csv('output/times/times_{}{}.csv'.format(optional_prefix,data_suffix[data_idx]), sep = ';')
       
     # save objective
-    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day"]
+    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu"]
     df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
     df.to_csv('output/objs/objs_{}{}_{}.csv'.format(optional_prefix, data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
 
     # save qos
-    qos_header = ["es_i_rel", "es_i_abs", "edemand_i_abs", "edemand_i_abs_cumulative", "es_i_rel_cumulative"]
+    qos_header = ["es_i_rel", "es_i_abs", "edemand_i_abs", "edemand_i_abs_cumulative", "es_i_rel_cumulative", "session_binary", "session_count_cumulative"]
     for d in range(0,qos_all_methods.shape[2]):
         # print(qos_all_methods[:,method_idx,d,:].T.shape)
         # print(qos_all_methods[:,method_idx,d,:].shape)
