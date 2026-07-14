@@ -42,6 +42,8 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
+optional_prefix = "halfcap_"
+
 # extract single day toy instance
 N, T, tau, jobs, availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, alpha, arrival_time, departure_time = generate_single_day_toy()
 # extract multi day toy instance
