@@ -17,7 +17,7 @@ def g(x):
 
 ''' ----------------bookkeeping related-------------------'''
 
-def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 7, nr_objectives = 23):
+def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 17, nr_objectives = 46):
     rates_all_methods = np.zeros([nr_methods, nr_days, nr_jobs, nr_ticks])
     times_all_methods = np.zeros([nr_methods, nr_days])
     objective_all_methods = np.zeros([nr_objectives, nr_methods, nr_days]) # recorded objectives in order: 
@@ -41,7 +41,8 @@ def backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_metho
 
 def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_remain, energy_original, methodID, dayID, jobs):
     # relative es
-    qos_all_methods[0][methodID][dayID] = [(energy_original[n] - energy_remain[n])/np.where(energy_original[n]==0, 1, energy_original[n]) for n in jobs] # do replace 0 by 1 safety!! #FIXME
+    # qos_all_methods[0][methodID][dayID] = [(energy_original[n] - energy_remain[n])/np.where(energy_original[n]==0, 1, energy_original[n]) for n in jobs] # do replace 0 by 1 safety!! #FIXME
+    qos_all_methods[0][methodID][dayID] = [np.where(energy_original[n]==0, 1, (energy_original[n] - energy_remain[n])/energy_original[n]) for n in jobs] # default energy served for absent EVs is 1.
     # absolute es
     qos_all_methods[1][methodID][dayID] = [(energy_original[n] - energy_remain[n]) for n in jobs]
     # absolute daily e demand
@@ -49,7 +50,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # absolute cumulative e demand
     qos_all_methods[3][methodID][dayID] = [sum(qos_all_methods[2][methodID][:dayID+1][:])[n] for n in jobs]
     # relative cumulative es
-    qos_all_methods[4][methodID][dayID] = [sum(qos_all_methods[1][methodID][:dayID+1][:])[n]/qos_all_methods[3][methodID][dayID][n] for n in jobs]
+    qos_all_methods[4][methodID][dayID] = [sum(qos_all_methods[1,methodID,:dayID+1,:])[n]/qos_all_methods[3][methodID][dayID][n] for n in jobs]
     # binary whether EV has an active session today or no
     qos_all_methods[5][methodID][dayID] = [np.where(energy_original[n]==0, 0, 1) for n in jobs]
     # relative cumulative number of sessions
@@ -60,9 +61,10 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # objective update
     # g for various alpha
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
-        # fixed methodID and dayID. #FIXME only those that are present today?? or have been present at all?
-        per_entry = g(1- alpha * ( qos_all_methods[1][methodID][dayID] / np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[2][methodID][dayID]) ) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
-        objective_all_methods[counter][methodID][dayID] = per_entry[energy_original != 0].sum()   # we only consider the EVs that are present today. # FIXME should that be EVs that have been present at all before?
+        # fixed methodID and dayID.
+        per_entry = g(1- alpha * np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[1][methodID][dayID] / qos_all_methods[2][methodID][dayID]) - (1-alpha) * ( np.where(qos_all_methods[3][methodID][dayID] == 0, 1, sum(qos_all_methods[1][methodID][:dayID+1][:])/ qos_all_methods[3][methodID][dayID])))
+        objective_all_methods[counter][methodID][dayID] = per_entry[qos_all_methods[6][methodID][dayID] != 0].sum()   # we only consider the EVs that have been present so far.
+        # print('objective manual = ', objective_all_methods[counter][methodID][dayID])
 
     # flatness (12th (therefore index 11) entry) assuming quarterly energy
     rate_agg = np.sum(rate, axis=0, keepdims=True)[0] # 96 entry long array. ready for use. 
@@ -84,10 +86,48 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     objective_all_methods[19][methodID][dayID] = np.mean([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
     # median cumulative es stuff (21th and therefore index 20 entry) -- only considering EVs that have been present so far
     objective_all_methods[20][methodID][dayID] = np.median([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
-    # 95 percentile worst cumulative es () -- only considering EVs that have been present so far
+    # 95 percentile best cumulative es () -- only considering EVs that have been present so far
     objective_all_methods[21][methodID][dayID] = np.percentile([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0], 95)
     # 5 percentile worst cumulative es () -- only considering EVs that have been present so far
     objective_all_methods[22][methodID][dayID] = np.percentile([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0], 5)
+    # 5 percentile worst daily es () -- only considering EVs that have been present so far
+    objective_all_methods[23][methodID][dayID] = np.percentile([a for a,b in zip(qos_all_methods[0][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0], 5)
+    # g for various alpha only EVs today
+    for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
+        # fixed methodID and dayID. 
+        # per_entry = g(1- alpha * ( qos_all_methods[1][methodID][dayID] / np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[2][methodID][dayID]) ) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
+        per_entry = g(1- alpha * np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[1][methodID][dayID] / qos_all_methods[2][methodID][dayID]) - (1-alpha) * ( np.where(qos_all_methods[3][methodID][dayID] == 0, 1, sum(qos_all_methods[1][methodID][:dayID+1][:])/ qos_all_methods[3][methodID][dayID])))
+        objective_all_methods[23+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we only consider the EVs that are present today.
+    # g for various alpha all EVs in the data
+    for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
+        # fixed methodID and dayID.
+        # per_entry = g(1- alpha * np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[1][methodID][dayID] / qos_all_methods[2][methodID][dayID]) - (1-alpha) * ( np.where(qos_all_methods[3][methodID][dayID] == 0, 1, sum(qos_all_methods[1][methodID][:dayID+1][:])/ qos_all_methods[3][methodID][dayID])))
+        per_entry = g(1- alpha * ( qos_all_methods[0][methodID][dayID]) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
+        objective_all_methods[34+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we consider all EVs in the dataset.
+
+    # binary whether ev is among the least receiving evs today
+    qos_all_methods[7][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001)).astype(int)
+    # binary whether ev is among the 5% least receiving evs today
+    qos_all_methods[8][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[23][methodID][dayID]+0.0000000001)).astype(int)
+    # cumulative, how often ev was among the least receiving evs so far
+    qos_all_methods[9][methodID][dayID] = [sum(qos_all_methods[7][methodID][:dayID+1][:])[n] for n in jobs]
+    # cumulative, how often ev was among the 5% least receiving evs so far
+    qos_all_methods[10][methodID][dayID] = [sum(qos_all_methods[8][methodID][:dayID+1][:])[n] for n in jobs]
+
+    # binary whether ev is among the least receiving evs today -- filtered for ens cases only. If all EVs get full charge, we do not include that here. 
+    qos_all_methods[11][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001) & (qos_all_methods[0][methodID][dayID]<1-0.000000001)).astype(int)
+    # binary whether ev is among the 5% least receiving evs today
+    qos_all_methods[12][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[23][methodID][dayID]+0.0000000001) & (qos_all_methods[0][methodID][dayID]<1-0.000000001)).astype(int)
+    # cumulative, how often ev was among the least receiving evs so far
+    qos_all_methods[13][methodID][dayID] = [sum(qos_all_methods[11][methodID][:dayID+1][:])[n] for n in jobs]
+    # cumulative, how often ev was among the 5% least receiving evs so far
+    qos_all_methods[14][methodID][dayID] = [sum(qos_all_methods[12][methodID][:dayID+1][:])[n] for n in jobs]
+
+    # statistical fairness testing using montecarlo. 
+    # relative # days where was among the least receiving evs relative to # days present
+    qos_all_methods[15][methodID][dayID] = [(qos_all_methods[13,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
+    # relative # days where was among the 5% least receiving evs relative to # days present
+    qos_all_methods[15][methodID][dayID] = [(qos_all_methods[14,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
 
 
     print(objective_all_methods[:, methodID, dayID])
@@ -109,13 +149,13 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     df.to_csv('output/times/times_{}{}.csv'.format(optional_prefix,data_suffix[data_idx]), sep = ';')
       
     # save objective
-    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu"]
+    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu", "es_rel_5_daily", "alpha00todayonly","alpha01todayonly","alpha02todayonly","alpha03todayonly","alpha04todayonly","alpha05todayonly","alpha06todayonly","alpha07todayonly","alpha08todayonly","alpha09todayonly","alpha10todayonly", "alpha00ever","alpha01ever","alpha02ever","alpha03ever","alpha04ever","alpha05ever","alpha06ever","alpha07ever","alpha08ever","alpha09ever","alpha10ever"]
     df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
     df.to_csv('output/objs/objs_{}{}_{}.csv'.format(optional_prefix, data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
 
     # save qos
-    qos_header = ["es_i_rel", "es_i_abs", "edemand_i_abs", "edemand_i_abs_cumulative", "es_i_rel_cumulative", "session_binary", "session_count_cumulative"]
+    qos_header = ["es_i_rel", "es_i_abs", "edemand_i_abs", "edemand_i_abs_cumulative", "es_i_rel_cumulative", "session_binary", "session_count_cumulative", "es_i_worst_binary", "es_i_5percentile_binary", "es_i_worst_count_cumulative", "es_i_5percentile_count_cumulative", "es_i_worst_binary_non1", "es_i_5percentile_binary_non1", "es_i_worst_count_cumulative_non1", "es_i_5percentile_count_cumulative_non1", "worst0_vs_present_i", "worst5_vs_present_i"]
     for d in range(0,qos_all_methods.shape[2]):
         # print(qos_all_methods[:,method_idx,d,:].T.shape)
         # print(qos_all_methods[:,method_idx,d,:].shape)
