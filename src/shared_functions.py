@@ -124,5 +124,20 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     # print(qos_all_methods)
     return
 
+def normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, nr_days, nr_methods, method_suffix, data_idx = 0, data_suffix = ["asr"], optional_prefix = ""):
+    # make a normalized list of the cumulative result, relative to sllf. 
+    normalized_objectives = np.zeros([11*nr_methods, nr_days]) # recorded objectives in order: 
+
+    for m in range(0,nr_methods):
+        for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
+            # fixed methodID and dayID. #taken over all EVs, regardless of whether or not they have been present.
+            normalized_objectives[counter*nr_methods+m] = objective_all_methods[34+counter,m,:]/objective_all_methods[34+counter,11,:]   # we consider all EVs.
+            logger.debug("divide by zero errors occur in the normalized bookkeeping in the early days when sllf occurs 0 ens. ")
+    norm_header = [meth+str("_") + alpha for alpha in ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10"] for meth in method_suffix]
+    df = pd.DataFrame(normalized_objectives.T, columns = norm_header)
+    df['day'] = [i for i in range(0, nr_days)]
+    df.to_csv('output/objs/normalized_objs_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
+    return
+
 '''-------------------------------------------------------------'''
 

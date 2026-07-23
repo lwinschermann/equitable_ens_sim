@@ -176,18 +176,6 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 
 '''solve with oa (our formulation)'''
 
-#FIXME normalize cumu objective based on sllf.
-# make a normalized list of the cumulative result, relative to sllf. 
-nr_days = 23
-nr_methods = M
-normalized_objectives = np.zeros([11*nr_methods, nr_days]) # recorded objectives in order: 
-
-for m in range(0,M):
-    for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
-        # fixed methodID and dayID. #FIXME only those that are present today?? or have been present at all? USE CORRECTED ENTITY
-        normalized_objectives[counter*nr_methods+m] = objective_all_methods[counter,m,:]/objective_all_methods[counter,11,:]   # we only consider the EVs that are present today. # FIXME should that be EVs that have been present at all before?
-norm_header = [meth+str("_") + alpha for alpha in ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10"] for meth in method_suffix]
-df = pd.DataFrame(normalized_objectives.T, columns = norm_header)
-#FIXME make asr a read in again. 
-df.to_csv('output/objs/normalized_obj_{}{}.csv'.format(optional_prefix, "asr"), sep = ';') # rows = days, column = specific KPI. One file per method.    
+'''final bookkeeping steps'''
+normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, nr_days = D, nr_methods = M, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
 
