@@ -53,10 +53,9 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     qos_all_methods[4][methodID][dayID] = [sum(qos_all_methods[1,methodID,:dayID+1,:])[n]/qos_all_methods[3][methodID][dayID][n] for n in jobs]
     # binary whether EV has an active session today or no
     qos_all_methods[5][methodID][dayID] = [np.where(energy_original[n]==0, 0, 1) for n in jobs]
-    # relative cumulative number of sessions
+    # cumulative number of sessions
     qos_all_methods[6][methodID][dayID] = [sum(qos_all_methods[5][methodID][:dayID+1][:])[n] for n in jobs]
-
-
+    # qos 7-10 defined below.
 
     # objective update
     # g for various alpha
@@ -105,13 +104,13 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
         per_entry = g(1- alpha * ( qos_all_methods[0][methodID][dayID]) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
         objective_all_methods[34+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we consider all EVs in the dataset.
 
-    # binary whether ev is among the least receiving evs today
+    # binary whether ev is among the least receiving evs today -- discarded metric!!
     qos_all_methods[7][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001)).astype(int)
-    # binary whether ev is among the 5% least receiving evs today
+    # binary whether ev is among the 5% least receiving evs today -- discarded metric!!
     qos_all_methods[8][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[23][methodID][dayID]+0.0000000001)).astype(int)
-    # cumulative, how often ev was among the least receiving evs so far
+    # cumulative, how often ev was among the least receiving evs so far -- discarded metric!!
     qos_all_methods[9][methodID][dayID] = [sum(qos_all_methods[7][methodID][:dayID+1][:])[n] for n in jobs]
-    # cumulative, how often ev was among the 5% least receiving evs so far
+    # cumulative, how often ev was among the 5% least receiving evs so far -- discarded metric!!
     qos_all_methods[10][methodID][dayID] = [sum(qos_all_methods[8][methodID][:dayID+1][:])[n] for n in jobs]
 
     # binary whether ev is among the least receiving evs today -- filtered for ens cases only. If all EVs get full charge, we do not include that here. 
@@ -130,7 +129,6 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     qos_all_methods[15][methodID][dayID] = [(qos_all_methods[14,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
 
 
-    print(objective_all_methods[:, methodID, dayID])
     return qos_all_methods, objective_all_methods
 
 def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix, optional_prefix):

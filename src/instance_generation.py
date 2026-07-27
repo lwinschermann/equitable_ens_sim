@@ -163,17 +163,12 @@ def calibrate_power_limit(T, D, jobs, availabilities, energyDemands, individualE
 def read_asr(timestep = 900, new_read=False, calibrate_setpoint = True):
     if not new_read:
         try:
-            print('test')
             df = pd.read_parquet('data/asr_data_processed.parquet')
-            print('testd')
         except:
             new_read = True
-            print('testdd')
     if new_read:
-        print('testkk')
         #FIXME can make it automatic read from https://data.4tu.nl/datasets/80ef3824-3f5d-4e45-8794-3b8791efbd13/2
         df = pd.read_csv('data/202410DatasetEVOfficeParking_v0.csv', delimiter=';')
-        print(df.columns)
 
         df['start_datetime'] = pd.to_datetime(df['start_datetime'],format = '%Y-%m-%d %H:%M:%S')
         df['end_datetime'] = pd.to_datetime(df['end_datetime'],format = '%Y-%m-%d %H:%M:%S')
@@ -201,7 +196,6 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = True):
 
     # asr to multiday
     N = len(df['EV_id_x'].unique()) # total number of EVs
-    print(N)
     T = int(3600*24/timestep) # total number of timesteps *(later 96)
     D = len(df["start_date"].unique()) # total number of days
     tau = timestep/3600 #e.g., 900/3600 for quarterly resolution
