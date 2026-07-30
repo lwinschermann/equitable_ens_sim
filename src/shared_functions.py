@@ -22,7 +22,8 @@ def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 
     times_all_methods = np.zeros([nr_methods, nr_days])
     objective_all_methods = np.zeros([nr_objectives, nr_methods, nr_days]) # recorded objectives in order: 
     qos_all_methods = np.zeros([nr_metrics, nr_methods, nr_days, nr_jobs]) # recorded objectives in order: relative slot es, absolute slot es, absolute slot energy demand, absolute cumulative energy demand, relative cumulative es, 
-    return rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods
+    significance_all_methods = np.zeros([10, nr_methods]) # once for worst service, and once for 5 percentile worst services
+    return rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, significance_all_methods
 
 # use np.save for intermediate saves.
 def backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods):
