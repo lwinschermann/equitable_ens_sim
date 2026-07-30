@@ -64,6 +64,7 @@ rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, si
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 # FIXME data idx placeholder depending on dataset. not hardcoded. 
+data_idx = 0
 
 '''solve with offline'''
 for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
@@ -87,8 +88,8 @@ for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
             biasESs[d+1] = [biasES[n] + energyDemand[n] - energy_demand[n] for n in jobs]
             biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
         qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
-    finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = int(10*alpha), method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
     likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
+    finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = int(10*alpha), method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
     backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with SLLF'''
@@ -108,8 +109,8 @@ for d in range(0,D):
     rates_all_methods[11][d][:, :len(rate[0])] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
 likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 
@@ -173,8 +174,8 @@ for d in range(0,D):
     # save results
     rates_all_methods[16][d] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=16, dayID=d, jobs=jobs)
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 16, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
 likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=16, dayID=d, jobs=jobs)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 16, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix=optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with olp (online linear program)'''
@@ -182,5 +183,5 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 '''solve with oa (our formulation)'''
 
 '''final bookkeeping steps'''
-normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, nr_days = D, nr_methods = M, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
+normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, nr_days = D, nr_methods = M, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
 finalize_likelihood(significance_all_methods, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
