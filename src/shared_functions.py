@@ -126,7 +126,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # relative # days where was among the least receiving evs relative to # days present
     qos_all_methods[15][methodID][dayID] = [(qos_all_methods[13,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
     # relative # days where was among the 5% least receiving evs relative to # days present
-    qos_all_methods[15][methodID][dayID] = [(qos_all_methods[14,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
+    qos_all_methods[16][methodID][dayID] = [(qos_all_methods[14,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
 
 
     return qos_all_methods, objective_all_methods
