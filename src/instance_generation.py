@@ -224,7 +224,95 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = True):
     return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
 
 
+"""read and interpret Centrica data"""
+def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
+    if not new_read:
+        try:
+            df = pd.read_parquet('data/centrica_data_processed.parquet')
+            print('read the parquet')
+        except:
+            new_read = True
+            print('failed reading anew but dont want to')
+    if new_read:
+        print('reading it in anew')
+        df = pd.read_csv('data/synthetic_charging_20260101.csv', delimiter=',')
+        print(df.columns)
 
+        df['start_datetime'] = pd.to_datetime(df['start'],format = '%Y-%m-%d %H:%M:%S')
+        df['end_datetime'] = pd.to_datetime(df['end'],format = '%Y-%m-%d %H:%M:%S')
 
+        # filter a month of data (2026)
+        # df = df[(df["start_datetime"] >= dt.datetime(2026, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2026, 12, 31, 23, 59))]
+        df = df[(df["start_datetime"] >= dt.datetime(2026, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2026, 1, 31, 23, 59))] 
+        # start date
+        df['start_date'] = df["start_datetime"].map(lambda t: t.date())
+        # seconds indices 
+        df['start_datetime_seconds'] = df['start_datetime'].dt.hour*3600 + df['start_datetime'].dt.minute*60 + df['start_datetime'].dt.second
+        df['end_datetime_seconds'] = df['end_datetime'].dt.hour*3600 + df['end_datetime'].dt.minute*60 + df['end_datetime'].dt.second 
+        # quarterly indices #note to self: same as t0_900 and t1_900
+        df['start_datetime_quarters'] = df['start_datetime_seconds'].map(lambda t: math.floor(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        df['end_datetime_quarters'] = df['end_datetime_seconds'].map(lambda t: math.ceil(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        
+        # filter session of more than 24h (dropping 4442 sessinos out of 70793) print(len(df), len(df.loc[df['duration_minutes'] >= 24*60]))
+        df = df[df['duration_minutes'] < 24*60]
+        # start date shifted by 12 hours
+        df['start_datetime_noon'] = df['start_datetime'] - dt.timedelta(hours=12)
+        df['start_date_noon'] = df["start_datetime_noon"].map(lambda t: t.date())
+        # since noon time 
+        df['start_datetime_seconds_noon'] = (df['start_datetime'].dt.hour*3600 + df['start_datetime'].dt.minute*60 + df['start_datetime'].dt.second -12 *60*60) % (24 * 3600)
+        df['end_datetime_seconds_noon'] = (df['end_datetime'].dt.hour*3600 + df['end_datetime'].dt.minute*60 + df['end_datetime'].dt.second -12 *60*60) % (24 * 3600)
+        df['start_datetime_quarters_noon'] = df['start_datetime_seconds_noon'].map(lambda t: math.floor(t/900))
+        df['end_datetime_quarters_noon'] = df['end_datetime_seconds_noon'].map(lambda t: math.ceil(t/900))
+        # filter sessions that go accross noon
+        df = df[df['start_datetime_seconds_noon'] < df['end_datetime_seconds_noon']] # reduces sessions from 66351 to 57577, unique ids from 9939 to 9823
+
+        # FIXME partition into multiple datasets (small enough to constraint shared) --> discuss with Martijn. Suggest solve individually, then evaluate qos together?
+        # FIXME partitioning can be done by 
+
+        # correct energy demand to be feasible under perfect information
+        tau = timestep/3600
+        df['energy_kwh_feasibilitybound'] = tau*df['power_capacity']*(df['end_datetime_quarters_noon'] - df['start_datetime_quarters_noon'])
+        df['total_energy'] = df[['energy_kwh', 'energy_kwh_feasibilitybound']].min(axis = 1)
+        # FIXME plot sessions per day. df["start_date_noon"].value_counts()
+        #@Martijn for now filtering out EVs that have already charged that day
+        df = (df.groupby(["start_date_noon", "asset_id"], as_index=False).first()) # reduces sessions from 57577 to 57355, unique ids stays at 9823
+        # print(len(df), len(df['asset_id'].unique()))
+
+        # nr unique ids
+        print('nr sessions vs nr ids: ', len(df), len(df['asset_id'].unique()))
+
+        # save df as parquet
+        df.to_parquet('data/centrica_data_processed.parquet')
+
+    #FIXME return instance for specific cluster identifier
+    # # asr to multiday
+    N = len(df['asset_id'].unique()) # total number of EVs
+    T = int(3600*24/timestep) # total number of timesteps *(later 96)
+    D = len(df["start_date_noon"].unique()) # total number of days
+    tau = timestep/3600 #e.g., 900/3600 for quarterly resolution
+    jobs = [n for n in range(0,N)]
+    ids = df["asset_id"].unique()
+    arrival_times = (df.set_index(["start_date_noon", "asset_id"])["start_datetime_quarters_noon"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) #float types now instead of ints. Because of panda nan magic
+    departure_times = (df.set_index(["start_date_noon", "asset_id"])["end_datetime_quarters_noon"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) # float types now
+    availabilities = [arrival_times,departure_times] # dimension 2 x D x N
+    energyDemands = (df.set_index(["start_date_noon", "asset_id"])["total_energy"].unstack(fill_value=0).apply(lambda x: x*1000).astype(int).reindex(columns=ids).values.tolist()) # in Wh
+    # individualEnergyLimits = [[int(df[df['asset_id'] == df['asset_id'][n]]['power_capacity'].iloc[0]*1000*tau) for n in jobs] for d in range(0,D)] # in Wh (quarterly) # NOTE exact method. Data has same power for all jobs, so use next line instead (faster)
+    individualEnergyLimits = [[7400*tau for n in jobs] for d in range(0,D)] # in Wh (quarterly)         
+    individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
+    biasESs = [[0 for n in jobs] for d in range(0,D)] # Yn in current overleaf version in Wh
+    biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version. in Wh
+    alpha = 0
+    # define aggregate level based on successrate with sLLF # BUG broken!!
+    print('I do exist, right')
+    if calibrate_setpoint:
+        setpoint = calibrate_power_limit( T, D, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, biasESs, biasEdemands, arrival_times, departure_times, target_quota = 0.854)
+        print('setpoint found by SLLF success calibrator = ', setpoint)
+    else:
+        #FIXME cluster specific setpoints once the use case becomes clearer. 
+        setpoint = int(1273667/2) # integer enforced. 1 month static value achieving 0.8709 succesfull days with SLLF before halved. Full data set, pre clustering. Successrate when halved at 22.58%
+    aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
+
+    # # FIXME save to parquet and skip all of the generation above if already have an instance saved.
+    return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
 
 

@@ -43,6 +43,8 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
 )
 
 optional_prefix = "halfcap_"
+# extract multi day centrica instance
+df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = read_centrica(timestep=900, new_read=True)
 
 # extract single day toy instance
 N, T, tau, jobs, availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, alpha, arrival_time, departure_time = generate_single_day_toy()
@@ -56,7 +58,7 @@ availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregat
 # initialize global variables for results
 method_suffix = ['offl_a00', 'offl_a01', 'offl_a02', 'offl_a03', 'offl_a04', 'offl_a05', 'offl_a06', 'offl_a07', 'offl_a08', 'offl_a09', 'offl_a10', 'sllf', 'llf', 'edf', 'rep', 'es', 'fcfs', 'olp', 'oa']
 M = len(method_suffix)
-data_suffix = ['asr']
+data_suffix = ['asr', 'centrica']
 rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
 
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
