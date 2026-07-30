@@ -131,6 +131,41 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
 
     return qos_all_methods, objective_all_methods
 
+'''significance testing'''
+def likelihood_test(qos_all_methods, significance_all_methods, rate, energy_remain, energy_original, methodID, dayID, jobs):
+
+    p_worst = sum(qos_all_methods[13][methodID][-1])/sum(qos_all_methods[6][methodID][-1]) # for worst qos received
+    p_5 = sum(qos_all_methods[14][methodID][-1])/sum(qos_all_methods[6][methodID][-1]) # for 5 percentile worst qos received
+    ni = [int(x) for x in qos_all_methods[6][methodID][-1]]
+    rng = np.random.default_rng(37) # make a reproducible seed. Recommended to do it this way by https://numpy.org/doc/stable/reference/random/generator.html (July 2026)
+    k_observed = np.asarray([int(x) for x in qos_all_methods[13][methodID][-1]])
+
+    # log likelihood testing worst service
+    # log likelihood of obeserved data
+    loglikely_observed = np.sum(scipy.stats.binom.logpmf(k_observed, ni, p_worst))
+    # log likelihood of sampled data
+    trials = 100000
+    loglikely_sampled = np.zeros(trials)
+    for trial in range(0,trials):
+        k_sampled = np.asarray(rng.binomial(ni, p_worst))
+        loglikely_sampled[trial] = np.sum(scipy.stats.binom.logpmf(k_sampled, ni, p_worst))
+    pvalue = np.mean(loglikely_sampled <= loglikely_observed)
+    significance_all_methods[:5,methodID] = [p_worst, pvalue, loglikely_observed, max(loglikely_sampled), min(loglikely_sampled)] 
+    
+    # log likelihood testing 5 percentile
+    # log likelihood of obeserved data
+    k_observed = np.asarray([int(x) for x in qos_all_methods[14][methodID][-1]])
+    loglikely_observed = np.sum(scipy.stats.binom.logpmf(k_observed, ni, p_5))
+    # log likelihood of sampled data
+    trials = 100000
+    loglikely_sampled = np.zeros(trials)
+    for trial in range(0,trials):
+        k_sampled = np.asarray(rng.binomial(ni, p_5))
+        loglikely_sampled[trial] = np.sum(scipy.stats.binom.logpmf(k_sampled, ni, p_5))
+    pvalue = np.mean(loglikely_sampled <= loglikely_observed)
+    significance_all_methods[5:,methodID] = [p_5, pvalue, loglikely_observed, max(loglikely_sampled), min(loglikely_sampled)] 
+    return
+
 def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix, optional_prefix):
     # save rates (in energy! quarterly simulations, so plot with a factor 4 off.)
     rate_header = [str('EV')+str(n) for n in range(0,rates_all_methods.shape[2])] + [str('agg')]
@@ -175,6 +210,12 @@ def normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_me
     df = pd.DataFrame(normalized_objectives.T, columns = norm_header)
     df['day'] = [i for i in range(0, nr_days)]
     df.to_csv('output/objs/normalized_objs_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
+    return
+
+def finalize_likelihood(significance_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica"], optional_prefix = ""):
+    df = pd.DataFrame(significance_all_methods, columns = method_suffix)
+    df['legend'] = ["p_prob_worst", "p_value_worst", "ll_observed_worst", "ll_sampled_max_worst", "ll_sampled_min_worst", "p_prob_5", "p_value_5", "ll_observed_5", "ll_sampled_max_5", "ll_sampled_min_5"]
+    df.to_csv('output/llikelihood/ll_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = pvalues likelihoods etc, column = applied method. One file per data set.    
     return
 
 '''-------------------------------------------------------------'''

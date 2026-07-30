@@ -59,7 +59,7 @@ availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregat
 method_suffix = ['offl_a00', 'offl_a01', 'offl_a02', 'offl_a03', 'offl_a04', 'offl_a05', 'offl_a06', 'offl_a07', 'offl_a08', 'offl_a09', 'offl_a10', 'sllf', 'llf', 'edf', 'rep', 'es', 'fcfs', 'olp', 'oa']
 M = len(method_suffix)
 data_suffix = ['asr', 'centrica']
-rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
+rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, significance_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
 
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
@@ -87,8 +87,8 @@ for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
             biasESs[d+1] = [biasES[n] + energyDemand[n] - energy_demand[n] for n in jobs]
             biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
         qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
-
     finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = int(10*alpha), method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
+    likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
     backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with SLLF'''
@@ -109,6 +109,7 @@ for d in range(0,D):
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
+likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 
@@ -128,6 +129,7 @@ for d in range(0,D):
     # save results FIXME there is no eval here???
     rates_all_methods[12][d][:, :len(rate[0])] = rate
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 12, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
+likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=12, dayID=d, jobs=jobs)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with edf'''
@@ -146,8 +148,8 @@ for d in range(0,D):
     # save results
     rates_all_methods[13][d] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=13, dayID=d, jobs=jobs)
-
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 13, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
+likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=13, dayID=d, jobs=jobs)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with rep (remaining energy proportional)'''
@@ -170,8 +172,8 @@ for d in range(0,D):
     # save results
     rates_all_methods[16][d] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=16, dayID=d, jobs=jobs)
-
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 16, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
+likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=16, dayID=d, jobs=jobs)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with olp (online linear program)'''
@@ -180,4 +182,4 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 
 '''final bookkeeping steps'''
 normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, nr_days = D, nr_methods = M, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix = optional_prefix)
-
+finalize_likelihood(significance_all_methods, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
