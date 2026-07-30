@@ -3,6 +3,10 @@ import pandas as pd
 
 import logging
 import os
+import itertools
+import matplotlib.pyplot as plt
+import scipy.stats
+# from permute.core import one_sample # https://statlab.github.io/permute/user/one-sample.html
 logger = logging.getLogger(__name__)
  
 logging.basicConfig( # write logger.info for messages and warnings, if for debugging, write logger.debug. Saved to file.
