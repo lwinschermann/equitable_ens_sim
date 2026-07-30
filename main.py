@@ -150,8 +150,8 @@ for d in range(0,D):
     # save results
     rates_all_methods[13][d] = rate
     qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=13, dayID=d, jobs=jobs)
-finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 13, method_suffix = method_suffix, data_idx = 0, data_suffix = data_suffix, optional_prefix=optional_prefix)
 likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=13, dayID=d, jobs=jobs)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 13, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix=optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
 '''solve with rep (remaining energy proportional)'''
