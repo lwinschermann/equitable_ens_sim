@@ -1,0 +1,53 @@
+from gurobipy import *
+import os 
+import numpy as np
+from src.shared_functions import g
+
+import logging
+logger = logging.getLogger(__name__)
+ 
+logging.basicConfig( # write logger.info for messages and warnings, if for debugging, write logger.debug. Saved to file.
+    filename= os.path.join('output/log', 'output.log'),  
+    filemode='a',
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
+###############################################################################
+#################### equal share algorithm single day #####################
+###############################################################################
+
+
+def es_charging(N, T, alpha, jobs, availability, individualEnergyLimit,individualEnergyMin,energyDemand, aggregateEnergyLimit, biasES, biasEdemand):
+    rate = np.zeros((N,T))
+    energy_demand = np.array([energyDemand[n] for n in jobs])
+    J = [[n for n in jobs if t in availability[n]] for t in range(int(np.nanmin([i[0] if len(i)>0 else np.nan for i in availability])), int(np.nanmax([i[-1] if len(i)>0 else np.nan for i in availability])+1))]
+    n_temp = [len(J[x]) for x in range(0,len(J))]
+
+    aggregateEnergyLimit_remain = aggregateEnergyLimit.copy()
+    t_start = np.nanmin([i[0] if len(i)>0 else np.nan for i in availability])
+    t_end = np.nanmax([i[-1] if len(i)>0 else np.nan for i in availability])
+    # loop over time 
+    for t in range(int(t_start), int(t_end+1)):
+        # initialize
+        for x in range(0,10000):
+            # start an iteration
+            removals = []
+            n_temp = len(J[int(t - t_start)])
+            for j in J[int(t - t_start)]:
+                # assign rate
+                slack = min(aggregateEnergyLimit_remain[t]/n_temp, individualEnergyLimit[j] - rate[j,t], energy_demand[j])
+                rate[j,t] += slack
+                # update energy demand
+                energy_demand[j] = energy_demand[j] - slack
+                # remove if necessary
+                if (energy_demand[j] <= 0.0000001) or (rate[j,t]>= individualEnergyLimit[j] - 0.0000001):
+                    removals += [j]
+            # do the removals
+            J[int(t - t_start)] = [x for x in J[int(t - t_start)] if x not in removals]
+            # check whether slack left
+            if (len(J[int(t - t_start)]) == 0) or (sum(rate[:,t]) >= aggregateEnergyLimit[t]-0.0000001):
+                break
+            aggregateEnergyLimit_remain[t] = aggregateEnergyLimit[t] - sum(rate[:,t])
+    return rate, energy_demand
+
