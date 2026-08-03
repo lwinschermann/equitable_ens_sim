@@ -46,8 +46,7 @@ def backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_metho
 
 def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_remain, energy_original, methodID, dayID, jobs):
     # relative es
-    # qos_all_methods[0][methodID][dayID] = [(energy_original[n] - energy_remain[n])/np.where(energy_original[n]==0, 1, energy_original[n]) for n in jobs] # do replace 0 by 1 safety!! #FIXME
-    qos_all_methods[0][methodID][dayID] = [np.where(energy_original[n]==0, 1, (energy_original[n] - energy_remain[n])/energy_original[n]) for n in jobs] # default energy served for absent EVs is 1.
+    qos_all_methods[0][methodID][dayID] = [1 if energy_original[n]==0 else (energy_original[n] - energy_remain[n])/energy_original[n] for n in jobs] # default energy served for absent EVs is 1.
     # absolute es
     qos_all_methods[1][methodID][dayID] = [(energy_original[n] - energy_remain[n]) for n in jobs]
     # absolute daily e demand
@@ -55,9 +54,9 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # absolute cumulative e demand
     qos_all_methods[3][methodID][dayID] = [sum(qos_all_methods[2][methodID][:dayID+1][:])[n] for n in jobs]
     # relative cumulative es
-    qos_all_methods[4][methodID][dayID] = [sum(qos_all_methods[1,methodID,:dayID+1,:])[n]/qos_all_methods[3][methodID][dayID][n] for n in jobs]
+    qos_all_methods[4][methodID][dayID] = [1 if qos_all_methods[3][methodID][dayID][n] == 0 else sum(qos_all_methods[1,methodID,:dayID+1,:])[n]/qos_all_methods[3][methodID][dayID][n] for n in jobs]
     # binary whether EV has an active session today or no
-    qos_all_methods[5][methodID][dayID] = [np.where(energy_original[n]==0, 0, 1) for n in jobs]
+    qos_all_methods[5][methodID][dayID] = [0 if energy_original[n]==0 else 1 for n in jobs]
     # cumulative number of sessions
     qos_all_methods[6][methodID][dayID] = [sum(qos_all_methods[5][methodID][:dayID+1][:])[n] for n in jobs]
     # qos 7-10 defined below.
@@ -127,9 +126,9 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
 
     # statistical fairness testing using montecarlo. 
     # relative # days where was among the least receiving evs relative to # days present
-    qos_all_methods[15][methodID][dayID] = [(qos_all_methods[13,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
+    qos_all_methods[15][methodID][dayID] = [0 if qos_all_methods[6,methodID,dayID,n] == 0 else qos_all_methods[13,methodID,dayID,n]/qos_all_methods[6,methodID,dayID,n] for n in jobs]
     # relative # days where was among the 5% least receiving evs relative to # days present
-    qos_all_methods[16][methodID][dayID] = [(qos_all_methods[14,methodID,dayID,:]/qos_all_methods[6,methodID,dayID,:])[n] for n in jobs]
+    qos_all_methods[16][methodID][dayID] = [0 if qos_all_methods[6,methodID,dayID,n] == 0 else qos_all_methods[14,methodID,dayID,n]/qos_all_methods[6,methodID,dayID,n] for n in jobs]
 
 
     return qos_all_methods, objective_all_methods
