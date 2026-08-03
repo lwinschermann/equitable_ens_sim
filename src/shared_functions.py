@@ -66,7 +66,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # g for various alpha
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
         # fixed methodID and dayID.
-        per_entry = g(1- alpha * np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[1][methodID][dayID] / qos_all_methods[2][methodID][dayID]) - (1-alpha) * ( np.where(qos_all_methods[3][methodID][dayID] == 0, 1, sum(qos_all_methods[1][methodID][:dayID+1][:])/ qos_all_methods[3][methodID][dayID])))
+        per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
         objective_all_methods[counter][methodID][dayID] = per_entry[qos_all_methods[6][methodID][dayID] != 0].sum()   # we only consider the EVs that have been present so far.
         # print('objective manual = ', objective_all_methods[counter][methodID][dayID])
 
@@ -99,15 +99,13 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # g for various alpha only EVs today
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
         # fixed methodID and dayID. 
-        # per_entry = g(1- alpha * ( qos_all_methods[1][methodID][dayID] / np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[2][methodID][dayID]) ) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
-        per_entry = g(1- alpha * np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[1][methodID][dayID] / qos_all_methods[2][methodID][dayID]) - (1-alpha) * ( np.where(qos_all_methods[3][methodID][dayID] == 0, 1, sum(qos_all_methods[1][methodID][:dayID+1][:])/ qos_all_methods[3][methodID][dayID])))
+        per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
         objective_all_methods[23+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we only consider the EVs that are present today.
     # g for various alpha all EVs in the data
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
         # fixed methodID and dayID.
-        # per_entry = g(1- alpha * np.where(qos_all_methods[2][methodID][dayID] == 0, 1, qos_all_methods[1][methodID][dayID] / qos_all_methods[2][methodID][dayID]) - (1-alpha) * ( np.where(qos_all_methods[3][methodID][dayID] == 0, 1, sum(qos_all_methods[1][methodID][:dayID+1][:])/ qos_all_methods[3][methodID][dayID])))
-        per_entry = g(1- alpha * ( qos_all_methods[0][methodID][dayID]) - (1-alpha) * ( sum(qos_all_methods[1][methodID][:dayID+1][:])/ np.where(qos_all_methods[3][methodID][dayID] == 0, 1, qos_all_methods[3][methodID][dayID])))
-        objective_all_methods[34+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we consider all EVs in the dataset.
+        per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
+        objective_all_methods[34+counter][methodID][dayID] = per_entry.sum()   # we consider all EVs in the dataset.
 
     # binary whether ev is among the least receiving evs today -- discarded metric!!
     qos_all_methods[7][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001)).astype(int)
