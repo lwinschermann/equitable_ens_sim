@@ -22,7 +22,6 @@ def es_charging(N, T, alpha, jobs, availability, individualEnergyLimit,individua
     rate = np.zeros((N,T))
     energy_demand = np.array([energyDemand[n] for n in jobs])
     J = [[n for n in jobs if t in availability[n]] for t in range(int(np.nanmin([i[0] if len(i)>0 else np.nan for i in availability])), int(np.nanmax([i[-1] if len(i)>0 else np.nan for i in availability])+1))]
-    n_temp = [len(J[x]) for x in range(0,len(J))]
 
     aggregateEnergyLimit_remain = aggregateEnergyLimit.copy()
     t_start = np.nanmin([i[0] if len(i)>0 else np.nan for i in availability])
