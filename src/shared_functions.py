@@ -21,7 +21,7 @@ def g(x):
 
 ''' ----------------bookkeeping related-------------------'''
 
-def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 17, nr_objectives = 46):
+def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 17, nr_objectives = 47):
     rates_all_methods = np.zeros([nr_methods, nr_days, nr_jobs, nr_ticks])
     times_all_methods = np.zeros([nr_methods, nr_days])
     objective_all_methods = np.zeros([nr_objectives, nr_methods, nr_days]) # recorded objectives in order: 
@@ -105,6 +105,8 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
         # fixed methodID and dayID.
         per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
         objective_all_methods[34+counter][methodID][dayID] = per_entry.sum()   # we consider all EVs in the dataset.
+    # nr sessions today
+    objective_all_methods[46][methodID][dayID] = qos_all_methods[5][methodID][dayID].sum()
 
     # binary whether ev is among the least receiving evs today -- discarded metric!!
     qos_all_methods[7][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001)).astype(int)
@@ -184,7 +186,7 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     df.to_csv('output/times/times_{}{}.csv'.format(optional_prefix,data_suffix[data_idx]), sep = ';')
       
     # save objective
-    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu", "es_rel_5_daily", "alpha00todayonly","alpha01todayonly","alpha02todayonly","alpha03todayonly","alpha04todayonly","alpha05todayonly","alpha06todayonly","alpha07todayonly","alpha08todayonly","alpha09todayonly","alpha10todayonly", "alpha00ever","alpha01ever","alpha02ever","alpha03ever","alpha04ever","alpha05ever","alpha06ever","alpha07ever","alpha08ever","alpha09ever","alpha10ever"]
+    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu", "es_rel_5_daily", "alpha00todayonly","alpha01todayonly","alpha02todayonly","alpha03todayonly","alpha04todayonly","alpha05todayonly","alpha06todayonly","alpha07todayonly","alpha08todayonly","alpha09todayonly","alpha10todayonly", "alpha00ever","alpha01ever","alpha02ever","alpha03ever","alpha04ever","alpha05ever","alpha06ever","alpha07ever","alpha08ever","alpha09ever","alpha10ever", "nr_sessions_daily"]
     df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
     df.to_csv('output/objs/objs_{}{}_{}.csv'.format(optional_prefix, data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
