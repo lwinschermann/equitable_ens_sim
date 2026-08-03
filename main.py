@@ -75,8 +75,6 @@ for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
         print('\n start new day d = ', d)
         # extract day d from full instance
         availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
-        print(biasES)
-        print(biasEdemand)
         # start timer
         tic = time.time()
         # solve
@@ -114,7 +112,6 @@ for d in range(0,D):
 likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=11, dayID=d, jobs=jobs)
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 11, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
-
 
 '''solve with LLF'''
 print('start LLF')
@@ -184,7 +181,6 @@ for d in range(0,D):
     print('\n start new day d = ', d)
     # extract day d from full instance
     availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
-    print(energyDemand)
     if d == 0:
         energyDemand[0] = 10000
     # start timer
