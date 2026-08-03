@@ -63,7 +63,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     # qos 7-10 defined below.
 
     # objective update
-    # g for various alpha
+    # g for various alpha only EVs present so far
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
         # fixed methodID and dayID.
         per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
@@ -206,7 +206,7 @@ def normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_me
 
     for m in range(0,nr_methods):
         for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
-            # fixed methodID and dayID. #taken over all EVs, regardless of whether or not they have been present.
+            # fixed methodID. #taken over all EVs, regardless of whether or not they have been present.
             normalized_objectives[counter*nr_methods+m] = objective_all_methods[34+counter,m,:]/objective_all_methods[34+counter,11,:]   # we consider all EVs.
             logger.debug("divide by zero errors occur in the normalized bookkeeping in the early days when sllf occurs 0 ens. ")
     norm_header = [meth+str("_") + alpha for alpha in ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10"] for meth in method_suffix]
