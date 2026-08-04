@@ -99,12 +99,12 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
         # fixed methodID and dayID. 
         per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
-        objective_all_methods[23+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we only consider the EVs that are present today.
+        objective_all_methods[24+counter][methodID][dayID] = per_entry[qos_all_methods[5][methodID][dayID] != 0].sum()   # we only consider the EVs that are present today.
     # g for various alpha all EVs in the data
     for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
         # fixed methodID and dayID.
         per_entry = g(1- alpha * qos_all_methods[0][methodID][dayID] - (1-alpha) * qos_all_methods[4][methodID][dayID])
-        objective_all_methods[34+counter][methodID][dayID] = per_entry.sum()   # we consider all EVs in the dataset.
+        objective_all_methods[35+counter][methodID][dayID] = per_entry.sum()   # we consider all EVs in the dataset.
     # nr sessions today
     objective_all_methods[46][methodID][dayID] = qos_all_methods[5][methodID][dayID].sum()
 
