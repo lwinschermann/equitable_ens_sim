@@ -226,3 +226,7 @@ finalize_likelihood(significance_all_methods, method_suffix = method_suffix, dat
 finalize_onlinefeasibility(objective_all_methods, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
 # save np.arrays as binaries for future reference. Final backup, if you will ;)
 gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
+
+'''post-running all could compile more stuff like this'''
+# e.g., total weighted by nr sessions online feasibility. Could also just do that every time, as I will have to rerun stuff waaaay too often anyways and only the last one registers. 
+postproc(method_suffix = method_suffix, data_suffix = data_suffix, optional_prefix = optional_prefix)
