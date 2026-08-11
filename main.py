@@ -223,3 +223,4 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 '''final bookkeeping steps'''
 normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, nr_days = D, nr_methods = M, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
 finalize_likelihood(significance_all_methods, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
+finalize_onlinefeasibility(objective_all_methods, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)

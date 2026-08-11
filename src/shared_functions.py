@@ -226,5 +226,59 @@ def finalize_likelihood(significance_all_methods, method_suffix, data_idx = 0, d
     df.to_csv('output/llikelihood/ll_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = pvalues likelihoods etc, column = applied method. One file per data set.    
     return
 
-'''-------------------------------------------------------------'''
+def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica"], optional_prefix = ""):
+    df = pd.DataFrame(columns=[data_suffix[data_idx], 'method'])
+    chosen = [0,10,11,12,13,14,15,16]
+    df['method'] = method_suffix
+    df['methodid'] = [x for x in range(0,len(method_suffix))]
+    df['methodidchosen'] = df['methodid'].map({x: i for i,x in enumerate(chosen)})
+    df[data_suffix[data_idx]] = [objective_all_methods[48, i, -1] for i in range(0, len(method_suffix))] # obj nr 48 = feas_fraction_cumu
+    print(df)
+    df.to_csv('output/objs/onlfeas_full_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';')
+    df[df["methodid"].isin(chosen)].to_csv('output/objs/onlfeas_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';')
+    return
 
+'''-------------------------------------------------------------'''
+'''-----------------functions to be called after all data has been saved to csvs----------------'''
+
+def postproc(method_suffix, data_suffix = ['asr', 'centrica'], optional_prefix = ""):
+    # init
+    qos = []
+    onlfeas = []
+    objs = []
+
+    proceed = True
+
+    # read data
+    for data_idx, datakey in enumerate(data_suffix):
+        try:
+            with open('output/backups/objective_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'rb') as f:
+                a = np.load(f)
+            objs += [a]
+        except:
+            print('[WARNING]: In post processing, couldnt read objs for datakey = ', datakey)
+            proceed = False
+        try:
+            with open('output/backups/qos_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'rb') as f:
+                a = np.load(f)
+            qos += [a]
+        except:
+            print('[WARNING]: In post processing, couldnt read qos for datakey = ', datakey)
+            proceed = False
+
+        # read online feas
+        try:
+            df = pd.read_csv('output/objs/onlfeas_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), delimiter=';')
+            onlfeas += [df]
+        except: 
+            print('[WARNING]: In post processing, couldnt read onlfeas for datakey = ', datakey)
+            proceed = False
+
+    if proceed:
+        # make weighted combination of online feasibility
+        nr_sessions = [sum(objs[i][46,0,:]) for i in range(0, len(data_suffix))] # nr sessions = objective_all_methods[46][methodID][dayID]
+        df_onlfeas = pd.DataFrame(columns=['weighted_total', 'method', 'methodidchosen'])
+        df['methodidchosen'] = [x for x in range(0,len(onlfeas[0]))]
+        df['weighted_total'] = sum(onlfeas[data_idx][data_suffix[data_idx]] * (nr_sessions[data_idx]/sum(nr_sessions)) for data_idx in range(0,len(onlfeas)))
+        df.to_csv('output/objs/onlfeas_{}weightedtotal.csv'.format(optional_prefix), sep = ';')
+    return 
