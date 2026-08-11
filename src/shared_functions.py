@@ -238,6 +238,19 @@ def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 
     df[df["methodid"].isin(chosen)].to_csv('output/objs/onlfeas_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';')
     return
 
+def gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data_idx = 0, data_suffix = ["asr", "centrica"], optional_prefix = ""):
+    with open('output/backups/objective_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'wb') as f:
+        np.save(f, objective_all_methods)
+    with open('output/backups/qos_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'wb') as f:
+        np.save(f, qos_all_methods)
+    with open('output/backups/ll_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'wb') as f:
+        np.save(f, significance_all_methods)
+    # how to read them back in:
+    # with open('test.npy', 'rb') as f:
+    #     a = np.load(f)
+    #     b = np.load(f)
+    return
+
 '''-------------------------------------------------------------'''
 '''-----------------functions to be called after all data has been saved to csvs----------------'''
 
