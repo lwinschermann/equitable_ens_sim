@@ -232,3 +232,62 @@ gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data
 '''post-running all could compile more stuff like this'''
 # e.g., total weighted by nr sessions online feasibility. Could also just do that every time, as I will have to rerun stuff waaaay too often anyways and only the last one registers. 
 postproc(method_suffix = method_suffix, data_suffix = data_suffix, optional_prefix = optional_prefix)
+if resource_augmentation:
+    original_limit = aggregateEnergyLimits.copy() # shape DxT
+    augmentation_factors = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70]
+
+    try:
+        with open('output/backups/ra_{}.npy'.format(optional_prefix), 'rb') as f:
+            objs_augmentations = np.load(f)
+        # check if dimensions match. else obj reset.
+        if (objs_augmentations.shape[0] == len(data_suffix) + 1) & (objs_augmentations.shape[1] == len(augmentation_factors)):
+            pass
+        else: 
+            objs_augmentations = np.zeros([len(data_suffix) + 1, len(augmentation_factors)])# len(dataindices) + 1 x nr augmentations
+    except:
+        objs_augmentations = np.zeros([len(data_suffix) + 1, len(augmentation_factors)])# len(dataindices) + 1 x nr augmentations
+    try:
+        with open('output/backups/ra_N_{}.npy'.format(optional_prefix), 'rb') as f:
+            N_backups = np.load(f)
+        # check if dimensions match. else obj reset.
+        if len(N_backups) != len(data_suffix):
+            N_backups = np.zeros([len(data_suffix)])
+    except:
+        N_backups = np.zeros([len(data_suffix)])
+
+    N_backups[data_idx] = D
+
+    for x in augmentation_factors:
+        aggregateEnergyLimits = [[int((1 + x/100)*original_limit[d][t]) for t in range(0,T)] for d in range(0,D)] # in Wh
+        print('augmentation factor x = ', (1 + x/100))
+
+        alpha = 0
+        for d in range(0,D):
+            availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+            tic = time.time()
+            rate, energy_demand = offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit, individualEnergyMin, energyDemand, aggregateEnergyLimit, biasES, biasEdemand)
+            times_all_methods[int(10*alpha)][d] = time.time() - tic
+            rates_all_methods[int(10*alpha)][d] = rate
+            if d < D-1:
+                biasESs[d+1] = [biasES[n] + energyDemand[n] - energy_demand[n] for n in jobs]
+                biasEdemands[d+1] = [biasEdemand[n] + energyDemand[n] for n in jobs]
+            qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=int(10*alpha), dayID=d, jobs=jobs)
+        # save onl feasability
+        objs_augmentations[data_idx][augmentation_factors.index(x)] = int(round(100*objective_all_methods[48, 0, -1],0)) # obj nr 48 = feas_fraction_cumu
+
+    # make weighted just like that. Note only the current data contribution is updated. 
+    weights = N_backups/sum(N_backups)
+    objs_augmentations[-1,:] = np.sum(objs_augmentations[:-1,:] * weights[:,None], axis=0)
+    objs_augmentations = np.round(objs_augmentations).astype(int)
+
+    print("objs augmentations = ",objs_augmentations)
+
+    # save npy
+    with open('output/backups/ra_{}.npy'.format(optional_prefix), 'wb') as f:
+        np.save(f, objs_augmentations)
+    with open('output/backups/ra_N_{}.npy'.format(optional_prefix), 'wb') as f:
+        np.save(f, N_backups)
+
+    # save csv
+    df = pd.DataFrame(objs_augmentations, columns = augmentation_factors)
+    df.to_csv('output/objs/ra_{}.csv'.format(optional_prefix), sep = ';', index = False, header = False) # rows = pvalues likelihoods etc, column = applied method. One file per data set.    
