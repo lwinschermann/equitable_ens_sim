@@ -323,3 +323,112 @@ def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
     return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
 
 
+"""read and interpret DK data"""
+def read_dk(timestep = 900, new_read=False, calibrate_setpoint = False):
+    if not new_read:
+        try:
+            df = pd.read_parquet('data/dk_data_processed.parquet')
+            print('read the parquet')
+        except:
+            new_read = True
+            print('failed reading anew but dont want to')
+    if new_read:
+        print('reading it in anew')
+        df_zips = pd.read_csv('data/df_locations_2024.csv', delimiter=',')
+        df = pd.read_parquet('data/df_trans_2024.parquet')
+        df['zipcode'] = df['CBIDs'].map(df_zips.set_index("chargerID")['zipcode'])
+
+        df['start_datetime'] = pd.to_datetime(df['t_conn'],format = '%Y-%m-%d %H:%M:%S')
+        df['end_datetime'] = pd.to_datetime(df['t_dc'],format = '%Y-%m-%d %H:%M:%S')
+
+        # filter a month of data (2024)
+        df = df[(df["start_datetime"] >= dt.datetime(2024, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2024, 1, 31, 23, 59))] 
+        # start date
+        df['start_date'] = df["start_datetime"].map(lambda t: t.date())
+        # seconds indices 
+        df['start_datetime_seconds'] = df['start_datetime'].dt.hour*3600 + df['start_datetime'].dt.minute*60 + df['start_datetime'].dt.second
+        df['end_datetime_seconds'] = df['end_datetime'].dt.hour*3600 + df['end_datetime'].dt.minute*60 + df['end_datetime'].dt.second 
+        # quarterly indices #note to self: same as t0_900 and t1_900
+        df['start_datetime_quarters'] = df['start_datetime_seconds'].map(lambda t: math.floor(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        df['end_datetime_quarters'] = df['end_datetime_seconds'].map(lambda t: math.ceil(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        
+        # filter session of more than 24h (dropping 67419 sessions out of 1293322) print(len(df), len(df.loc[df['duration_seconds'] >= 24*60*60]))
+        df['duration_seconds'] = (df['end_datetime'] - df['start_datetime']).dt.total_seconds()
+        df = df[df['duration_seconds'] < 24*60*60]
+        # filter session of less than 1 minutes (dropping 1482 sessions out of 1225903)
+        df = df[df['duration_seconds'] > 60]
+        # start date shifted by 12 hours
+        df['start_datetime_noon'] = df['start_datetime'] - dt.timedelta(hours=12)
+        df['start_date_noon'] = df["start_datetime_noon"].map(lambda t: t.date())
+        # since noon time 
+        df['start_datetime_seconds_noon'] = (df['start_datetime'].dt.hour*3600 + df['start_datetime'].dt.minute*60 + df['start_datetime'].dt.second -12 *60*60) % (24 * 3600)
+        df['end_datetime_seconds_noon'] = (df['end_datetime'].dt.hour*3600 + df['end_datetime'].dt.minute*60 + df['end_datetime'].dt.second -12 *60*60) % (24 * 3600)
+        df['start_datetime_quarters_noon'] = df['start_datetime_seconds_noon'].map(lambda t: math.floor(t/900))
+        df['end_datetime_quarters_noon'] = df['end_datetime_seconds_noon'].map(lambda t: math.ceil(t/900))
+        # filter sessions that go accross noon (keeping 988808 sessions out of 1224421)
+        df = df[df['start_datetime_seconds_noon'] < df['end_datetime_seconds_noon']] # reduces sessions from 66351 to 57577, unique ids from 9939 to 9823
+
+        # correct energy demand to be feasible under perfect information
+        tau = timestep/3600
+        df["power_capacity"] = df.groupby("CBIDs")["max_power"].transform("max").map(lambda t: math.floor(t))/1000 # using the max power over time per CBID.
+        df['energy_kwh_feasibilitybound'] = (1000*tau*df['power_capacity']*(df['end_datetime_quarters_noon'] - df['start_datetime_quarters_noon'])).map(lambda t: math.floor(t))/1000
+        df['energy_kwh'] = df['energy'].map(lambda t: math.floor(t))/1000
+        df['total_energy'] = df[['energy_kwh', 'energy_kwh_feasibilitybound']].min(axis = 1)
+        print(df[df['energy_kwh_feasibilitybound']<df['energy_kwh']][['energy_kwh_feasibilitybound', 'energy_kwh', 'total_energy']])
+        # FIXME plot sessions per day. df["start_date_noon"].value_counts()
+        #@Martijn for now filtering out EVs that have already charged that day
+        df = (df.groupby(["start_date_noon", "CBIDs"], as_index=False).first()) # reduces sessions from 57577 to 57355, unique ids stays at 9823
+
+        # nr unique ids
+        print('nr sessions vs nr ids: ', len(df), len(df['CBIDs'].unique()))
+
+        # save df as parquet
+        df.to_parquet('data/dk_data_processed_full.parquet')
+        # for zipcode in df['zipcode'].unique(): # veel voorkomende zips: 4300, 59; 3480, 41; 2791, 50; 4600, 80; 9500, 74; 2720, 49; 7400, 150; 8310, 141; 8700, 185 XX 14039; 8800, 191; 8464, 205; 7500, 191; 8300, 294; 8900, 458 (30k sessions)
+            # print(zipcode, len(df[df['zipcode']== zipcode]), len(df[df['zipcode'] == zipcode]['CBIDs'].unique()))
+        df[df['zipcode'] == 8300].to_parquet('data/dk_data_processed.parquet')
+        df = df[df['zipcode'] == 8300]
+        # print(len(df[df['zipcode'] == 8900]))
+
+    # filter for testing NOTE TEST TESTING ASLDKFHASDKLF
+    # df = df[df['CBIDs'].isin(df['CBIDs'].unique()[:50])]
+
+    # print(df.columns)
+
+    # # dk to multiday
+    N = len(df['CBIDs'].unique()) # total number of EVs
+    print('N, # sessions = ', N, len(df))
+    T = int(3600*24/timestep) # total number of timesteps *(later 96)
+    D = len(df["start_date_noon"].unique()) # total number of days
+    tau = timestep/3600 #e.g., 900/3600 for quarterly resolution
+    jobs = [n for n in range(0,N)]
+    ids = df["CBIDs"].unique()
+    arrival_times = (df.set_index(["start_date_noon", "CBIDs"])["start_datetime_quarters_noon"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) #float types now instead of ints. Because of panda nan magic
+    departure_times = (df.set_index(["start_date_noon", "CBIDs"])["end_datetime_quarters_noon"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) # float types now
+    availabilities = [arrival_times,departure_times] # dimension 2 x D x N
+    energyDemands = (df.set_index(["start_date_noon", "CBIDs"])["total_energy"].unstack(fill_value=0).apply(lambda x: x*1000).astype(int).reindex(columns=ids).values.tolist()) # in Wh
+    # df_maxlims = df.groupby("CBIDs", as_index=False)["power_capacity"].max().rename(columns={"power_capacity": "max_power_observed"}) # broken. 
+    lims = [int(df[df['CBIDs'] == df['CBIDs'].unique()[n]]['power_capacity'].iloc[0]*1000) for n in jobs]
+    individualEnergyLimits = [lims for d in range(0,D)] # in Wh (quarterly) 
+    # individualEnergyLimits = [df_maxlims['max_power_observed'].apply(lambda x: math.ceil(x*1000*tau)).to_list() for d in range(0,D)] # in Wh (quarterly) # outdated
+    individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
+    biasESs = [[0 for n in jobs] for d in range(0,D)] # Yn in current overleaf version in Wh
+    biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version. in Wh
+    alpha = 0
+    # define aggregate level based on successrate with sLLF # BUG broken!!
+    if calibrate_setpoint:
+        setpoint = calibrate_power_limit( T, D, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, biasESs, biasEdemands, arrival_times, departure_times, target_quota = 0.854)
+        print('setpoint found by SLLF success calibrator = ', setpoint)
+    else:
+        # setpoint = int(17000*N) # way too much though?!
+        setpoint = int(1130*N) # based on Middelgrunden production, https://www.middelgrunden.dk/middelgrunden-production/ 99000MWh per year --> avg 11.3 MW --> 1.13013 kW per 10000 investors
+        setpoint = int(282.5*df["start_date"].value_counts().mean()) # based on Middelgrunden production, https://www.middelgrunden.dk/middelgrunden-production/ 99000MWh per year --> avg 11.3 MW --> 1.13013 kW per 10000 investors
+        # setpoint = int(19773/2) # integer enforced. 1 month achieving 0.84375 succesfull days with SLLF before halved. Dataset filtered for ZIP 8300. Successrate when halved at 19% Note that dataset is growing! So this is a severe restriction.
+    aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
+
+    # # quick histogram
+    # print(df['CBIDs'].value_counts())
+    # plt.hist(df['CBIDs'].value_counts(), bins=24)
+    # plt.show()
+    return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
+
