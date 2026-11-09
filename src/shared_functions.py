@@ -162,7 +162,7 @@ def likelihood_test(qos_all_methods, significance_all_methods, rate, energy_rema
         k_sampled = np.asarray(rng.binomial(ni, p_worst))
         loglikely_sampled[trial] = np.sum(scipy.stats.binom.logpmf(k_sampled, ni, p_worst))
     pvalue = np.mean(loglikely_sampled <= loglikely_observed)
-    significance_all_methods[:5,methodID] = [p_worst, pvalue, loglikely_observed, max(loglikely_sampled), min(loglikely_sampled)] 
+    significance_all_methods[:6,methodID] = [p_worst, pvalue, round(pvalue,3), loglikely_observed, max(loglikely_sampled), min(loglikely_sampled)] 
     
     # log likelihood testing 5 percentile
     # log likelihood of obeserved data
@@ -175,7 +175,7 @@ def likelihood_test(qos_all_methods, significance_all_methods, rate, energy_rema
         k_sampled = np.asarray(rng.binomial(ni, p_5))
         loglikely_sampled[trial] = np.sum(scipy.stats.binom.logpmf(k_sampled, ni, p_5))
     pvalue = np.mean(loglikely_sampled <= loglikely_observed)
-    significance_all_methods[5:,methodID] = [p_5, pvalue, loglikely_observed, max(loglikely_sampled), min(loglikely_sampled)] 
+    significance_all_methods[6:,methodID] = [p_5, pvalue, round(pvalue,3), loglikely_observed, max(loglikely_sampled), min(loglikely_sampled)] 
     return
 
 def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix, optional_prefix):
