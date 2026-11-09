@@ -36,7 +36,8 @@ from src.shared_functions import *
 
 import logging
 logger = logging.getLogger(__name__)
- 
+
+#FIXME logging does not work as intended in individual files. 
 logging.basicConfig( # write logger.info for messages and warnings, if for debugging, write logger.debug. Saved to file.
     filename= os.path.join('output/log', 'output.log'),  
     filemode='a',
@@ -61,8 +62,6 @@ else:
     # extract multi day toy instance
     N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = generate_multiday_toy()
 
-# extract d^th day of multi day instance
-
 # initialize global variables for results
 method_suffix = ['offl_a00', 'offl_a01', 'offl_a02', 'offl_a03', 'offl_a04', 'offl_a05', 'offl_a06', 'offl_a07', 'offl_a08', 'offl_a09', 'offl_a10', 'sllf', 'llf', 'edf', 'rep', 'es', 'fcfs', 'olp', 'oa']
 M = len(method_suffix)
@@ -74,7 +73,7 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 for alpha in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]:
     print('start OFFL with alpha ', alpha)    
     for d in range(0,D):
-        print('\n start new day d = ', d)
+        # print('\n start new day d = ', d)
         # extract day d from full instance
         availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
         # start timer
@@ -158,10 +157,9 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 '''solve with rep (remaining energy proportional)'''
 print('start REP')
 for d in range(0,D):
-    print('\n start new day d = ', d)
+    # print('\n start new day d = ', d)
     # extract day d from full instance
     availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
-    print(energyDemand)
     if d == 0:
         energyDemand[0] = 10000
     # start timer
@@ -180,7 +178,7 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 '''solve with es (equal share)'''
 print('start ES')
 for d in range(0,D):
-    print('\n start new day d = ', d)
+    # print('\n start new day d = ', d)
     # extract day d from full instance
     availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
     if d == 0:
@@ -201,7 +199,7 @@ backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, 
 '''solve with fcfs? Mostly because it is actually used by practitioners.'''
 print('start FCFS')
 for d in range(0,D):
-    print('\n start new day d = ', d)
+    # print('\n start new day d = ', d)
     # extract day d from full instance
     availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
 
@@ -230,7 +228,6 @@ finalize_onlinefeasibility(objective_all_methods, method_suffix = method_suffix,
 gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
 
 '''post-running all could compile more stuff like this'''
-# e.g., total weighted by nr sessions online feasibility. Could also just do that every time, as I will have to rerun stuff waaaay too often anyways and only the last one registers. 
 postproc(method_suffix = method_suffix, data_suffix = data_suffix, optional_prefix = optional_prefix)
 if resource_augmentation:
     original_limit = aggregateEnergyLimits.copy() # shape DxT

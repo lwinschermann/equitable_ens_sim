@@ -21,7 +21,6 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
 # N, T, tau, jobs, availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, alpha, arrival_time, departure_time = generate_single_day_toy()
 
 def offline_charging(N, T, alpha, jobs, availability, individualEnergyLimit,individualEnergyMin,energyDemand, aggregateEnergyLimit, biasES, biasEdemand):
-
     #add division by zero safeguard. If energydemand is zero, have an extra term ready. also applies to energy demand bias.
     safety = [1 if x == 0 else 0 for x in energyDemand]
     safety2 = [1 if x == 0 else 0 for x in [energyDemand[y] + biasEdemand[y] for y in range(0, len(energyDemand))]]

@@ -2,8 +2,10 @@ import pandas as pd
 import datetime as dt
 import math 
 import numpy as np
+import matplotlib.pyplot as plt
 
 from src.EV_scheduler_sllf import *
+from src.EV_scheduler_biased import *
 
 import os
 import logging
@@ -108,8 +110,10 @@ def calibrate_power_limit(T, D, jobs, availabilities, energyDemands, individualE
             # extract day
             availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs,availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
             # solve day
+            alpha = 0
+            N = len(jobs)
             rate,laxity,energy_demand,elapsed_time,current_nvec = sllf_charging(np.array(arrival_time),np.array(departure_time),np.array(energyDemand),np.array(individualEnergyLimit),np.array(aggregateEnergyLimit))
-            if sum(energy_demand) < 0.0001:
+            if sum(energy_demand) < 0.001:
                 nr_successes += 1
         # evaluate successrate
         rate_successes = nr_successes/D
@@ -226,7 +230,6 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = False):
     # FIXME save to parquet and skip all of the generation above if already have an instance saved.
     return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
 
-
 """read and interpret Centrica data"""
 def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
     if not new_read:
@@ -306,7 +309,6 @@ def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
     biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version. in Wh
     alpha = 0
     # define aggregate level based on successrate with sLLF # BUG broken!!
-    print('I do exist, right')
     if calibrate_setpoint:
         setpoint = calibrate_power_limit( T, D, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, biasESs, biasEdemands, arrival_times, departure_times, target_quota = 0.854)
         print('setpoint found by SLLF success calibrator = ', setpoint)

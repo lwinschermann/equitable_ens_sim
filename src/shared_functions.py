@@ -233,7 +233,6 @@ def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 
     df['methodid'] = [x for x in range(0,len(method_suffix))]
     df['methodidchosen'] = df['methodid'].map({x: i for i,x in enumerate(chosen)})
     df[data_suffix[data_idx]] = [objective_all_methods[48, i, -1] for i in range(0, len(method_suffix))] # obj nr 48 = feas_fraction_cumu
-    print(df)
     df.to_csv('output/objs/onlfeas_full_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';')
     df[df["methodid"].isin(chosen)].to_csv('output/objs/onlfeas_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';')
     return
