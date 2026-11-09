@@ -50,7 +50,7 @@ logging.basicConfig( # write logger.info for messages and warnings, if for debug
 optional_prefix = "halfcap_year_"
 
 data_idx = 1
-data_suffix = ['asr', 'centrica']
+data_suffix = ['asr', 'centrica', 'dk']
 
 if data_idx == 0: 
     # extract multi day asr instance
@@ -58,6 +58,9 @@ if data_idx == 0:
 elif data_idx == 1:
     # extract multi day centrica instance
     df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = read_centrica(timestep=900, new_read=True)
+elif data_idx == 2:
+    # extract multi day dk instance
+    df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = read_dk(timestep=900, new_read=True)
 else:
     # extract multi day toy instance
     N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = generate_multiday_toy()
