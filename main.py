@@ -28,6 +28,7 @@ from src.EV_scheduler_fcfs import *
 from src.EV_scheduler_edf import *
 from src.EV_scheduler_es import *
 from src.EV_scheduler_rep import *
+from src.EV_scheduler_bench import *
 
 # instance functions
 from src.instance_generation import *
@@ -66,7 +67,7 @@ else:
     N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = generate_multiday_toy()
 
 # initialize global variables for results
-method_suffix = ['offl_a00', 'offl_a01', 'offl_a02', 'offl_a03', 'offl_a04', 'offl_a05', 'offl_a06', 'offl_a07', 'offl_a08', 'offl_a09', 'offl_a10', 'sllf', 'llf', 'edf', 'rep', 'es', 'fcfs', 'olp', 'oa']
+method_suffix = ['offl_a00', 'offl_a01', 'offl_a02', 'offl_a03', 'offl_a04', 'offl_a05', 'offl_a06', 'offl_a07', 'offl_a08', 'offl_a09', 'offl_a10', 'sllf', 'llf', 'edf', 'rep', 'es', 'fcfs', 'offl_bench', 'olp', 'oa']
 M = len(method_suffix)
 rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, significance_all_methods = initialize_bookkeeping(nr_methods=M, nr_days=D, nr_jobs=N, nr_ticks=T)
 
@@ -219,6 +220,25 @@ likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, 
 finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 16, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix=optional_prefix)
 backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
 
+'''solve with offline lp (minimize absolute ens)'''
+print('start offline bench (min abs ens)')    
+for d in range(0,D):
+    # print('\n start new day d = ', d)
+    # extract day d from full instance
+    availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, arrival_time, departure_time = extract_single_day(jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, arrival_times, departure_times, d=d)
+    # start timer
+    tic = time.time()
+    # solve
+    rate, energy_demand = offline_bench(N, T, alpha, jobs, availability, individualEnergyLimit, individualEnergyMin, energyDemand, aggregateEnergyLimit, biasES, biasEdemand)
+    # stop timer
+    times_all_methods[17][d] = time.time() - tic
+    # save results
+    rates_all_methods[17][d] = rate
+    qos_all_methods, objective_all_methods = daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_demand, energyDemand, methodID=17, dayID=d, jobs=jobs)
+likelihood_test(qos_all_methods, significance_all_methods, rate, energy_demand, energyDemand, methodID=17, dayID=d, jobs=jobs)
+finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx = 17, method_suffix = method_suffix, data_idx = data_idx, data_suffix = data_suffix, optional_prefix = optional_prefix)
+backup_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods)
+
 '''solve with olp (online linear program)'''
 
 '''solve with oa (our formulation)'''
@@ -232,6 +252,7 @@ gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data
 
 '''post-running all could compile more stuff like this'''
 postproc(method_suffix = method_suffix, data_suffix = data_suffix, optional_prefix = optional_prefix)
+
 if resource_augmentation:
     original_limit = aggregateEnergyLimits.copy() # shape DxT
     augmentation_factors = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70]

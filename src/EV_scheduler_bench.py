@@ -1,0 +1,80 @@
+from gurobipy import *
+import os 
+import numpy as np
+from src.shared_functions import g
+
+import logging
+logger = logging.getLogger(__name__)
+ 
+logging.basicConfig( # write logger.info for messages and warnings, if for debugging, write logger.debug. Saved to file.
+    filename= os.path.join('output/log', 'output.log'),  
+    filemode='a',
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
+###############################################################################
+#################### bench offline algorithm single day #####################
+###############################################################################
+
+# unaware of fairness biases. Just makes schedule that minimizes ENS over the fleet.
+
+# """define instance"""
+# N, T, tau, jobs, availability, energyDemand, individualEnergyLimit, individualEnergyMin, aggregateEnergyLimit, biasES, biasEdemand, alpha, arrival_time, departure_time = generate_single_day_toy()
+
+def offline_bench(N, T, alpha, jobs, availability, individualEnergyLimit,individualEnergyMin,energyDemand, aggregateEnergyLimit, biasES, biasEdemand):
+
+    """initialize model"""
+    model = Model("Create EV charging schedule minimizing ens spread")
+    # assumption: unit-sized intervals
+    model.modelSense = GRB.MINIMIZE
+    model.Params.OutputFlag = 0
+
+    """decision variables"""
+    x = model.addVars(tuplelist([(n,t) for n in jobs for t in availability[n]]), name = "decision variables x", vtype = GRB.CONTINUOUS) #in energy units
+    # upper limits individual energy
+    #model.addConstrs((individualEnergyLimit[j] >= x[0][(j,t)] for j in jobs for t in availability[j]), name = 'upper limits individual energy')
+    model.setAttr(GRB.Attr.UB, list(x.values()), [individualEnergyLimit[n] for (n,t) in x.keys()])
+    # lower limits individual energy (redefined from 0)
+    model.setAttr(GRB.Attr.LB, list(x.values()), [individualEnergyMin[n] for (n,t) in x.keys()])
+    model.update()
+
+    """objective function"""
+    # sum (abs ens)
+    model.setObjective(quicksum(energyDemand[n] - quicksum(x[(n,t)] for t in availability[n]) for n in jobs), sense=GRB.MINIMIZE)
+    model.update()
+
+    """constraints"""
+    # resource constraint aggregate energy
+    model.addConstrs((aggregateEnergyLimit[t] >= quicksum(x[(n,t)] for n in jobs if t in availability[n]) for t in range(0,T)), name='aggregate energy constraint')
+    # energy demand constraint.
+    model.addConstrs((energyDemand[n] >= quicksum(x[(n,t)] for t in availability[n]) for n in jobs), name='individual energy demand constraint')
+
+    """solve"""
+    model.optimize()
+
+    # model.write("debug.lp")
+
+    # """print"""
+    # # FIXME only do if solving was succesful
+    # i = 0
+    # for v in model.getVars():
+    #     print("{}: {}".format(v.varName, v.X))
+    #     i += 1
+    #     if i == 40:
+    #         break
+    # print objective value
+    # print("ObjExpr =", model.getObjective().getValue())
+
+    if abs(model.ObjVal - model.getObjective().getValue()) > 0.000001:
+        logger.error('Something funky is happening in the gurobi model. model.ObjVal does not match model.getObjective().getValue(). Manual reconstruction confirmed that the latter is giving the correct value. The cause of the mismatch has not been found.')
+
+    """format output"""
+    rate = np.zeros((N,T))
+    for n in jobs:
+        rate[n][availability[n]] = np.array([x[n, t].X for t in availability[n]])
+    # define energy_demand
+    energy_demand = np.array([energyDemand[n] - np.sum(rate[n]) for n in jobs])
+    energy_demand[energy_demand<0] = 0
+
+    return rate, energy_demand
