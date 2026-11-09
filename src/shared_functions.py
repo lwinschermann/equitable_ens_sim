@@ -227,7 +227,7 @@ def normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_me
 
 def finalize_likelihood(significance_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica", "dk"], optional_prefix = ""):
     df = pd.DataFrame(significance_all_methods, columns = method_suffix)
-    df['legend'] = ["p_prob_worst", "p_value_worst", "ll_observed_worst", "ll_sampled_max_worst", "ll_sampled_min_worst", "p_prob_5", "p_value_5", "ll_observed_5", "ll_sampled_max_5", "ll_sampled_min_5"]
+    df['legend'] = ["p_prob_worst", "p_value_worst", "p_value_worst_rounded", "ll_observed_worst", "ll_sampled_max_worst", "ll_sampled_min_worst", "p_prob_5", "p_value_5", "p_value_5_rounded", "ll_observed_5", "ll_sampled_max_5", "ll_sampled_min_5"]
     df.to_csv('output/llikelihood/ll_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = pvalues likelihoods etc, column = applied method. One file per data set.    
     return
 
