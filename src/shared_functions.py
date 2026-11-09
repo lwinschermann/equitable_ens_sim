@@ -220,13 +220,13 @@ def normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_me
     df.to_csv('output/objs/normalized_objs_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
     return
 
-def finalize_likelihood(significance_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica"], optional_prefix = ""):
+def finalize_likelihood(significance_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica", "dk"], optional_prefix = ""):
     df = pd.DataFrame(significance_all_methods, columns = method_suffix)
     df['legend'] = ["p_prob_worst", "p_value_worst", "ll_observed_worst", "ll_sampled_max_worst", "ll_sampled_min_worst", "p_prob_5", "p_value_5", "ll_observed_5", "ll_sampled_max_5", "ll_sampled_min_5"]
     df.to_csv('output/llikelihood/ll_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';') # rows = pvalues likelihoods etc, column = applied method. One file per data set.    
     return
 
-def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica"], optional_prefix = ""):
+def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica", "dk"], optional_prefix = ""):
     df = pd.DataFrame(columns=[data_suffix[data_idx], 'method'])
     chosen = [0,10,11,12,13,14,15,16]
     df['method'] = method_suffix
@@ -237,7 +237,7 @@ def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 
     df[df["methodid"].isin(chosen)].to_csv('output/objs/onlfeas_{}{}.csv'.format(optional_prefix, data_suffix[data_idx]), sep = ';')
     return
 
-def gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data_idx = 0, data_suffix = ["asr", "centrica"], optional_prefix = ""):
+def gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, data_idx = 0, data_suffix = ["asr", "centrica", "dk"], optional_prefix = ""):
     with open('output/backups/objective_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'wb') as f:
         np.save(f, objective_all_methods)
     with open('output/backups/qos_all_methods_{}{}.npy'.format(optional_prefix, data_suffix[data_idx]), 'wb') as f:
@@ -253,7 +253,7 @@ def gift_wrap(qos_all_methods, objective_all_methods, significance_all_methods, 
 '''-------------------------------------------------------------'''
 '''-----------------functions to be called after all data has been saved to csvs----------------'''
 
-def postproc(method_suffix, data_suffix = ['asr', 'centrica'], optional_prefix = ""):
+def postproc(method_suffix, data_suffix = ['asr', 'centrica', 'dk'], optional_prefix = ""):
     # init
     qos = []
     onlfeas = []
