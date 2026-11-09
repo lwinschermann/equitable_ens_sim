@@ -180,10 +180,11 @@ def likelihood_test(qos_all_methods, significance_all_methods, rate, energy_rema
 
 def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_methods, qos_all_methods, method_idx, method_suffix, data_idx, data_suffix, optional_prefix):
     # save rates (in energy! quarterly simulations, so plot with a factor 4 off.)
-    rate_header = [str('EV')+str(n) for n in range(0,rates_all_methods.shape[2])] + [str('agg')]
-    rates_all_methods_agg = rates_all_methods = np.concatenate((rates_all_methods, rates_all_methods.sum(axis=2, keepdims=True)), axis=2)
+    rate_header = [str('EV')+str(n) for n in range(0,rates_all_methods.shape[2])] #+ [str('agg')]
+    rates_all_methods_agg = rates_all_methods
     for d in range(0,rates_all_methods_agg.shape[1]):
         df = pd.DataFrame(rates_all_methods_agg[method_idx][d].T, columns=rate_header)
+        df['agg'] = df.sum(axis = 1)
         df.to_csv('output/rates/rates_{}{}_{}_{}.csv'.format(optional_prefix,data_suffix[data_idx],method_suffix[method_idx],d), sep = ';')
 
     # save times
@@ -216,7 +217,7 @@ def normalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_me
     for m in range(0,nr_methods):
         for counter, alpha in enumerate([x/10 for x in range(0,10+1)]): # note that rates are reported in energy per 15 min interval!!
             # fixed methodID. #taken over all EVs, regardless of whether or not they have been present.
-            normalized_objectives[counter*nr_methods+m] = objective_all_methods[34+counter,m,:]/objective_all_methods[34+counter,11,:]   # we consider all EVs.
+            normalized_objectives[counter*nr_methods+m] = objective_all_methods[35+counter,m,:]/objective_all_methods[35+counter,11,:]   # we consider all EVs.
             logger.debug("divide by zero errors occur in the normalized bookkeeping in the early days when sllf occurs 0 ens. ")
     norm_header = [meth+str("_") + alpha for alpha in ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10"] for meth in method_suffix]
     df = pd.DataFrame(normalized_objectives.T, columns = norm_header)
