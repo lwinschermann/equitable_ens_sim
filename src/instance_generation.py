@@ -160,7 +160,7 @@ def calibrate_power_limit(T, D, jobs, availabilities, energyDemands, individualE
     return int(candidate_setpoints[setpoint_index])
 
 """read and interpret asr data"""
-def read_asr(timestep = 900, new_read=False, calibrate_setpoint = True):
+def read_asr(timestep = 900, new_read=False, calibrate_setpoint = False):
     if not new_read:
         try:
             df = pd.read_parquet('data/asr_data_processed.parquet')
@@ -217,7 +217,10 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = True):
     if calibrate_setpoint:
         setpoint = calibrate_power_limit( T, D, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, biasESs, biasEdemands, arrival_times, departure_times, target_quota = 0.854)
     else:
-        setpoint = 52847 # integer enforced. 1 month static value
+        setpoint = int(52847/2) # integer enforced. 1 month static value
+        setpoint = int(250*df["start_date"].value_counts().mean()) # based on 400 kW available for 400 chargers. Max nr of EVs per day 146 in 2023. #FIXME could take 2023/2024 period.
+        setpoint = int((100/350)*1000*df["start_date"].value_counts().max()) # based on 400 kW available for 350 chargers. Max nr of EVs per day 146 in 2023. #FIXME could take 2023/2024 period.
+        print(setpoint)
     aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
 
     # FIXME save to parquet and skip all of the generation above if already have an instance saved.
@@ -310,6 +313,10 @@ def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
     else:
         #FIXME cluster specific setpoints once the use case becomes clearer. 
         setpoint = int(1273667/2) # integer enforced. 1 month static value achieving 0.8709 succesfull days with SLLF before halved. Full data set, pre clustering. Successrate when halved at 22.58%
+        setpoint = int(5000*N) # based on https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10407915&tag=1
+        setpoint = int(1900*N) # based on https://www.nienetworks.co.uk/getattachment/09b0cde8-b15c-46d0-90a0-ff6374086f8d/Consultation-Paper-June22.pdf and a PF of 0.95 (approach critiziced in paper above)
+        setpoint = int(475*df["start_date"].value_counts().max()) # same as previous, but per max nr charging sessions. Per EV, we get >7.4kW capacity per EV, so they can all charge greedily.
+        print(setpoint)
     aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
 
     # # FIXME save to parquet and skip all of the generation above if already have an instance saved.
