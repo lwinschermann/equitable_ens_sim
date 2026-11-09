@@ -21,7 +21,7 @@ def g(x):
 
 ''' ----------------bookkeeping related-------------------'''
 
-def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 17, nr_objectives = 49):
+def initialize_bookkeeping(nr_methods = 1, nr_days = 3, nr_jobs = 4, nr_ticks = 10, nr_metrics = 17, nr_objectives = 52):
     rates_all_methods = np.zeros([nr_methods, nr_days, nr_jobs, nr_ticks])
     times_all_methods = np.zeros([nr_methods, nr_days])
     objective_all_methods = np.zeros([nr_objectives, nr_methods, nr_days]) # recorded objectives in order: 
@@ -111,6 +111,10 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     objective_all_methods[47][methodID][dayID] = (objective_all_methods[14][methodID][dayID] >= 1 - 0.001).astype(int)
     # online feasibility ratio (inspired by SLLF paper)
     objective_all_methods[48][methodID][dayID] = sum(objective_all_methods[47][methodID][:dayID+1])/(dayID+1)
+    # avg alpha = 1 values (short term fairness averaged)
+    objective_all_methods[49][methodID][dayID] = sum(objective_all_methods[10][methodID][:dayID+1])/(dayID+1) # EVs present so far
+    objective_all_methods[50][methodID][dayID] = sum(objective_all_methods[34][methodID][:dayID+1])/(dayID+1) # EVs present today
+    objective_all_methods[51][methodID][dayID] = sum(objective_all_methods[45][methodID][:dayID+1])/(dayID+1) # EVs in dataset
 
     # binary whether ev is among the least receiving evs today -- discarded metric!!
     qos_all_methods[7][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001)).astype(int)
