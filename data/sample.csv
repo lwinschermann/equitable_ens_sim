@@ -1,0 +1,6 @@
+﻿EV_id_x;start_datetime;end_datetime;total_energy;rail;evse_uid;channel;capacity_kwh;commute_km_range_min;commute_km_range_max;EV_brand_selfreported;EV_model_selfreported;capacity_kwh_selfreported;ownership
+EV0;2024-03-11 07:18:26;2024-03-11 17:33:05;38.69;E;1802663;1;;;;;;;
+EV1;2024-03-11 07:21:50;2024-03-11 15:11:21;9.829;H;1802523;2;;;;;;;
+EV1;2024-03-12 07:27:11;2024-03-12 19:19:18;39.11;J;1802643;2;;;;;;;
+EV2;2024-03-12 07:29:54;2024-03-12 17:27:44;35.539;E;1802637;1;;;;;;;
+EV0;2024-03-12 07:33:28;2024-03-12 15:20:20;37.4;E;1802664;2;;;;;;;
