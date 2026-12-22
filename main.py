@@ -70,8 +70,9 @@ optional_prefix = "calibrated_year_"
 run_sim = True
 resource_augmentation = True
 
-data_idx = 1
-data_suffix = ['asr', 'centrica', 'dk']
+
+data_idx = 3
+data_suffix = ['asr', 'centrica', 'dk', 'sample']
 
 if data_idx == 0: 
     # extract multi day asr instance
@@ -82,6 +83,9 @@ elif data_idx == 1:
 elif data_idx == 2:
     # extract multi day dk instance
     df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = read_dk(timestep=900, new_read=True)
+elif data_idx == 3:
+    # extract multi day dk instance
+    df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = read_sample(timestep=900, new_read=True)
 else:
     # extract multi day toy instance
     N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times = generate_multiday_toy()

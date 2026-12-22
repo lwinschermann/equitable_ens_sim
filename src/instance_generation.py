@@ -484,3 +484,74 @@ def read_dk(timestep = 900, new_read=False, calibrate_setpoint = False):
     # plt.show()
     return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
 
+"""read and interpret asr data"""
+def read_sample(timestep = 900, new_read=False, calibrate_setpoint = False):
+    if not new_read:
+        try:
+            df = pd.read_parquet('data/sample_data_processed.parquet')
+        except:
+            new_read = True
+    if new_read:
+        print("[WARNING]: You are running the simulation with sample data. Insert your own data to proceed with meaningful results. See readme.")
+        df = pd.read_csv('data/sample.csv', delimiter=';')
+
+        df['start_datetime'] = pd.to_datetime(df['start_datetime'],format = '%Y-%m-%d %H:%M:%S')
+        df['end_datetime'] = pd.to_datetime(df['end_datetime'],format = '%Y-%m-%d %H:%M:%S')
+
+        # start date
+        df['start_date'] = df["start_datetime"].map(lambda t: t.date())
+        # seconds indices 
+        df['start_datetime_seconds'] = df['start_datetime'].dt.hour*3600 + df['start_datetime'].dt.minute*60 + df['start_datetime'].dt.second
+        df['end_datetime_seconds'] = df['end_datetime'].dt.hour*3600 + df['end_datetime'].dt.minute*60 + df['end_datetime'].dt.second 
+        # quarterly indices #note to self: same as t0_900 and t1_900
+        df['start_datetime_quarters'] = df['start_datetime_seconds'].map(lambda t: math.floor(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        df['end_datetime_quarters'] = df['end_datetime_seconds'].map(lambda t: math.ceil(t/900))#math.ceil(df['start_datetime_seconds']/900)
+        # adjust midnight departures to 95 #FIXME reflect on better solutions. This is a quick hack. 
+        df.loc[df['end_datetime_quarters'] >= 96, 'end_datetime_quarters'] = 95
+        df['duration_seconds'] = (df['end_datetime'] - df['start_datetime']).dt.total_seconds()
+
+        # correct energy demand to be feasible under perfect information
+        tau = timestep/3600
+        df['power_capacity'] = 11 #in Wh
+        df['energy_kwh_feasibilitybound'] = tau*df['power_capacity']*(df['end_datetime_quarters'] - df['start_datetime_quarters'])
+        df['total_energy_feas'] = df[['total_energy', 'energy_kwh_feasibilitybound']].min(axis = 1)
+
+        #@Martijn for now filtering out EVs that have already charged that day
+        df = (df.groupby(["start_date", "EV_id_x"], as_index=False).first())
+
+        # save df as parquet
+        df.to_parquet('data/sample_data_processed.parquet')
+    
+    print("Nr final sessions, nr Ids = {}, {}".format(len(df),len(df['EV_id_x'].unique())))
+
+    print("Nr sessions with adjusted energy = {}".format(len(df[df['total_energy'] != df['total_energy_feas']])))
+
+    # get min dwell, max dwell, avg dwell
+    print("Dwell time min, max, avg in seconds = {}, {}, {}".format(df["duration_seconds"].min(), df["duration_seconds"].max(), df["duration_seconds"].mean()))
+    # get min energy, max energy, avg energy
+    print("Energy min, max, avg in seconds = {}, {}, {}".format(df["total_energy"].min(), df["total_energy"].max(), df["total_energy"].mean()))
+
+    # asr to multiday
+    N = len(df['EV_id_x'].unique()) # total number of EVs
+    T = int(3600*24/timestep) # total number of timesteps *(later 96)
+    D = len(df["start_date"].unique()) # total number of days
+    tau = timestep/3600 #e.g., 900/3600 for quarterly resolution
+    jobs = [n for n in range(0,N)]
+    ids = df["EV_id_x"].unique()
+    arrival_times = (df.set_index(["start_date", "EV_id_x"])["start_datetime_quarters"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) #float types now instead of ints. Because of panda nan magic
+    departure_times = (df.set_index(["start_date", "EV_id_x"])["end_datetime_quarters"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) # float types now
+    # print(len([0 for x in ends[230] if not math.isnan(x)]))
+    availabilities = [arrival_times,departure_times] # dimension 2 x D x N
+    energyDemands = (df.set_index(["start_date", "EV_id_x"])["total_energy_feas"].unstack(fill_value=0).apply(lambda x: x*1000).astype(int).reindex(columns=ids).values.tolist()) # in Wh
+    # @Martijn energy limit set to 11 for all EVs now. Do we evaluate ens based on what would have been possible, or what was asked?
+    individualEnergyLimits = [[11000*tau for n in jobs] for d in range(0,D)] # in Wh (quarterly)
+    individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
+    biasESs = [[0 for n in jobs] for d in range(0,D)] # Yn in current overleaf version in Wh
+    #FIXME could just calculate biasEdemands here? 
+    biasEdemands = [[0 for n in jobs] for d in range(0,D)] # Zn in current overleaf version # FIXME add sanity check demand >= energy served for all j. in Wh
+    alpha = 0
+    setpoint = int((100/400)*1000*df["start_date"].value_counts().max()) # based on 400 kW available for 400 chargers. Max nr of EVs per day 146 in 2023. #FIXME could take 2023/2024 period.
+    aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
+
+    return df, N, T, D, tau, jobs, availabilities, energyDemands, individualEnergyLimits, individualEnergyMins, aggregateEnergyLimits, biasESs, biasEdemands, alpha, arrival_times, departure_times
+
