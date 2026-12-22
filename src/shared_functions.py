@@ -80,7 +80,7 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     objective_all_methods[14][methodID][dayID] = min([a for a,b in zip(qos_all_methods[0][methodID][dayID], qos_all_methods[2][methodID][dayID]) if b!=0]) 
     # total absolute daily es stuff (16th (therefore index 15) entry)
     objective_all_methods[15][methodID][dayID] = sum(qos_all_methods[1][methodID][dayID])
-    # total absolute cumulative es stuff (17th (therefore index 16) entry)
+    # total absolute cumulative edemand stuff (17th (therefore index 16) entry)
     objective_all_methods[16][methodID][dayID] = sum(qos_all_methods[3][methodID][dayID])
     # worst case cumulative es stuff (18th (therefore index 17) entry) -- only considering EVs that have been present so far
     objective_all_methods[17][methodID][dayID] = min([a for a,b in zip(qos_all_methods[4][methodID][dayID], qos_all_methods[3][methodID][dayID]) if b!=0]) 
@@ -126,9 +126,9 @@ def daily_eval_bookkeeping(qos_all_methods, objective_all_methods, rate, energy_
     qos_all_methods[10][methodID][dayID] = [sum(qos_all_methods[8][methodID][:dayID+1][:])[n] for n in jobs]
 
     # binary whether ev is among the least receiving evs today -- filtered for ens cases only. If all EVs get full charge, we do not include that here. 
-    qos_all_methods[11][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001) & (qos_all_methods[0][methodID][dayID]<1-0.000000001)).astype(int)
+    qos_all_methods[11][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[14][methodID][dayID]+0.0000000001) & (qos_all_methods[0][methodID][dayID]<1-0.5)).astype(int) #FIXME @martijn how to define threshold
     # binary whether ev is among the 5% least receiving evs today
-    qos_all_methods[12][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[23][methodID][dayID]+0.0000000001) & (qos_all_methods[0][methodID][dayID]<1-0.000000001)).astype(int)
+    qos_all_methods[12][methodID][dayID] = ((qos_all_methods[5][methodID][dayID]==1) & (qos_all_methods[0][methodID][dayID]<=objective_all_methods[23][methodID][dayID]+0.0000000001) & (qos_all_methods[0][methodID][dayID]<1-0.5)).astype(int) #FIXME @Martijn how to define threshold..... papers on acceptable ENS_
     # cumulative, how often ev was among the least receiving evs so far
     qos_all_methods[13][methodID][dayID] = [sum(qos_all_methods[11][methodID][:dayID+1][:])[n] for n in jobs]
     # cumulative, how often ev was among the 5% least receiving evs so far
@@ -195,7 +195,7 @@ def finalize_bookkeeping(rates_all_methods, times_all_methods, objective_all_met
     df.to_csv('output/times/times_{}{}.csv'.format(optional_prefix,data_suffix[data_idx]), sep = ';')
       
     # save objective
-    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","es_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu", "es_rel_5_daily", "alpha00todayonly","alpha01todayonly","alpha02todayonly","alpha03todayonly","alpha04todayonly","alpha05todayonly","alpha06todayonly","alpha07todayonly","alpha08todayonly","alpha09todayonly","alpha10todayonly", "alpha00ever","alpha01ever","alpha02ever","alpha03ever","alpha04ever","alpha05ever","alpha06ever","alpha07ever","alpha08ever","alpha09ever","alpha10ever", "nr_sessions_daily", "feas_binary_daily", "feas_fraction_cumu", "alpha10_avg", "alpha10_today_avg", "alpha10_ever_avg",]
+    obj_header = ["alpha00","alpha01","alpha02","alpha03","alpha04","alpha05","alpha06","alpha07","alpha08","alpha09","alpha10","flat","peak_W","es_rel_avg_daily","es_rel_min_daily","es_abs_total_daily","edemand_abs_total_cumu","es_rel_min_cumu","day", "es_rel_avg_cumu", "es_rel_median_cumu", "es_rel_95_cumu", "es_rel_5_cumu", "es_rel_5_daily", "alpha00todayonly","alpha01todayonly","alpha02todayonly","alpha03todayonly","alpha04todayonly","alpha05todayonly","alpha06todayonly","alpha07todayonly","alpha08todayonly","alpha09todayonly","alpha10todayonly", "alpha00ever","alpha01ever","alpha02ever","alpha03ever","alpha04ever","alpha05ever","alpha06ever","alpha07ever","alpha08ever","alpha09ever","alpha10ever", "nr_sessions_daily", "feas_binary_daily", "feas_fraction_cumu", "alpha10_avg", "alpha10_today_avg", "alpha10_ever_avg",]
     df = pd.DataFrame(objective_all_methods[:, method_idx,:].T, columns = obj_header)
     df.to_csv('output/objs/objs_{}{}_{}.csv'.format(optional_prefix, data_suffix[data_idx],method_suffix[method_idx]), sep = ';') # rows = days, column = specific KPI. One file per method.    
 
@@ -233,7 +233,7 @@ def finalize_likelihood(significance_all_methods, method_suffix, data_idx = 0, d
 
 def finalize_onlinefeasibility(objective_all_methods, method_suffix, data_idx = 0, data_suffix = ["asr", "centrica", "dk"], optional_prefix = ""):
     df = pd.DataFrame(columns=[data_suffix[data_idx], 'method'])
-    chosen = [0,10,11,12,13,14,15,16]
+    chosen = [0,10,11,12,13,14,15,16,17]
     df['method'] = method_suffix
     df['methodid'] = [x for x in range(0,len(method_suffix))]
     df['methodidchosen'] = df['methodid'].map({x: i for i,x in enumerate(chosen)})
@@ -297,5 +297,9 @@ def postproc(method_suffix, data_suffix = ['asr', 'centrica', 'dk'], optional_pr
         df_onlfeas = pd.DataFrame(columns=['weighted_total', 'method', 'methodidchosen'])
         df['methodidchosen'] = [x for x in range(0,len(onlfeas[0]))]
         df['weighted_total'] = sum(onlfeas[data_idx][data_suffix[data_idx]] * (nr_sessions[data_idx]/sum(nr_sessions)) for data_idx in range(0,len(onlfeas)))
+        try:
+            df['weighted_nldk'] = sum(onlfeas[data_idx][data_suffix[data_idx]] * (nr_sessions[data_idx]/(nr_sessions[0]+nr_sessions[2])) for data_idx in [0,2])
+        except:
+            print('[WARNING]: failed to make a weighted onlfeas score for nl and dk.')    
         df.to_csv('output/objs/onlfeas_{}weightedtotal.csv'.format(optional_prefix), sep = ';')
     return 
