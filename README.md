@@ -26,7 +26,7 @@ Controls are read from individual files in scr/. The investigated fairness objec
 
 main.py reads the data, and then sequentially simulates and evaluates each considered control algorithm, and performs a small resource augmentation sweep in the end.
 
-Outputs are saved mostly to csvs, saved in various folders in output/. You can customize file prefixes to distinguish between runs. As a default, we save csvs with naming conventions roughly following "[output type]_ [optional_prefix defined in main.py]_ [data identifier]_[algorithm identifier][other if applicable, e.g., sim day or EV id]".
+Outputs are saved mostly to csvs, saved in various folders in output/. You can customize file prefixes to distinguish between runs. As a default, we save csvs with naming conventions roughly following "[output type]_ [optional_prefix defined in main.py]_ [data identifier]_[algorithm identifier][other if applicable, e.g., sim day or EV id]". Note that some of the evaluation procedures are hard-coded for three data identifiers (nl, uk, dk), and need changing if applied to other datasets.
 
 For questions, feel free to contact Leoni Winschermann (Lewin a t dtu d o t dk).
 
