@@ -40,3 +40,8 @@ For questions, feel free to contact Leoni Winschermann (Lewin a t dtu d o t dk).
 ## Related papers
 
 L Winschermann, M Schoot-Uiterkamp. 2027. submission pending. 
+
+## Funding 
+
+Leoni Winschermann received funding from the European Union’s Horizon Europe research and innovation programme under grant agreement no. 101160665 - AHEAD project.
+
