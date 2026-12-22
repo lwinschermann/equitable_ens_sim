@@ -177,8 +177,8 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = False):
         df['start_datetime'] = pd.to_datetime(df['start_datetime'],format = '%Y-%m-%d %H:%M:%S')
         df['end_datetime'] = pd.to_datetime(df['end_datetime'],format = '%Y-%m-%d %H:%M:%S')
 
-        # filter a year of data (2024)
-        df = df[(df["start_datetime"] >= dt.datetime(2023, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2023, 1, 31, 23, 59))] #<= dt.datetime(2023, 12, 31, 23, 59))]
+        # filter a year of data (2023)
+        df = df[(df["start_datetime"] >= dt.datetime(2023, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2023, 12, 31, 23, 59))]
         # start date
         df['start_date'] = df["start_datetime"].map(lambda t: t.date())
         # seconds indices 
@@ -189,14 +189,31 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = False):
         df['end_datetime_quarters'] = df['end_datetime_seconds'].map(lambda t: math.ceil(t/900))#math.ceil(df['start_datetime_seconds']/900)
         # adjust midnight departures to 95 #FIXME reflect on better solutions. This is a quick hack. 
         df.loc[df['end_datetime_quarters'] >= 96, 'end_datetime_quarters'] = 95
-        #FIXME correct energy demand to be feasible under perfect information
-        # FIXME plot sessions per day. df["start_date"].value_counts()
+        df['duration_seconds'] = (df['end_datetime'] - df['start_datetime']).dt.total_seconds()
+
+        # correct energy demand to be feasible under perfect information
+        tau = timestep/3600
+        df['power_capacity'] = 11 #in Wh
+        df['energy_kwh_feasibilitybound'] = tau*df['power_capacity']*(df['end_datetime_quarters'] - df['start_datetime_quarters'])
+        df['total_energy_feas'] = df[['total_energy', 'energy_kwh_feasibilitybound']].min(axis = 1)
 
         #@Martijn for now filtering out EVs that have already charged that day
         df = (df.groupby(["start_date", "EV_id_x"], as_index=False).first())
 
         # save df as parquet
         df.to_parquet('data/asr_data_processed.parquet')
+
+    # filter for testing NOTE TEST TESTING ASLDKFHASDKLF
+    # df = df[df['EV_id_x'].isin(df['EV_id_x'].unique()[:2])]
+    
+    print("Nr final sessions, nr Ids = {}, {}".format(len(df),len(df['EV_id_x'].unique())))
+
+    print("Nr sessions with adjusted energy = {}".format(len(df[df['total_energy'] != df['total_energy_feas']])))
+
+    # get min dwell, max dwell, avg dwell
+    print("Dwell time min, max, avg in seconds = {}, {}, {}".format(df["duration_seconds"].min(), df["duration_seconds"].max(), df["duration_seconds"].mean()))
+    # get min energy, max energy, avg energy
+    print("Energy min, max, avg in seconds = {}, {}, {}".format(df["total_energy"].min(), df["total_energy"].max(), df["total_energy"].mean()))
 
     # asr to multiday
     N = len(df['EV_id_x'].unique()) # total number of EVs
@@ -209,7 +226,7 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = False):
     departure_times = (df.set_index(["start_date", "EV_id_x"])["end_datetime_quarters"].unstack(fill_value=None).reindex(columns=ids).values.tolist()) # float types now
     # print(len([0 for x in ends[230] if not math.isnan(x)]))
     availabilities = [arrival_times,departure_times] # dimension 2 x D x N
-    energyDemands = (df.set_index(["start_date", "EV_id_x"])["total_energy"].unstack(fill_value=0).apply(lambda x: x*1000).astype(int).reindex(columns=ids).values.tolist()) # in Wh
+    energyDemands = (df.set_index(["start_date", "EV_id_x"])["total_energy_feas"].unstack(fill_value=0).apply(lambda x: x*1000).astype(int).reindex(columns=ids).values.tolist()) # in Wh
     # @Martijn energy limit set to 11 for all EVs now. Do we evaluate ens based on what would have been possible, or what was asked?
     individualEnergyLimits = [[11000*tau for n in jobs] for d in range(0,D)] # in Wh (quarterly)
     individualEnergyMins = [[0 for n in jobs] for d in range(0,D)] # in Wh
@@ -223,7 +240,7 @@ def read_asr(timestep = 900, new_read=False, calibrate_setpoint = False):
     else:
         setpoint = int(52847/2) # integer enforced. 1 month static value
         setpoint = int(250*df["start_date"].value_counts().mean()) # based on 400 kW available for 400 chargers. Max nr of EVs per day 146 in 2023. #FIXME could take 2023/2024 period.
-        setpoint = int((100/350)*1000*df["start_date"].value_counts().max()) # based on 400 kW available for 350 chargers. Max nr of EVs per day 146 in 2023. #FIXME could take 2023/2024 period.
+        setpoint = int((100/400)*1000*df["start_date"].value_counts().max()) # based on 400 kW available for 400 chargers. Max nr of EVs per day 146 in 2023. #FIXME could take 2023/2024 period.
         print(setpoint)
     aggregateEnergyLimits = [[setpoint for x in range(0,T)] for d in range(0,D)] # in Wh
 
@@ -272,6 +289,9 @@ def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
         # filter sessions that go accross noon
         df = df[df['start_datetime_seconds_noon'] < df['end_datetime_seconds_noon']] # reduces sessions from 66351 to 57577, unique ids from 9939 to 9823
 
+        # filter for single operating day
+        # df = df[(df["start_datetime_noon"] >= dt.datetime(2026, 1, 1, 0, 0))&(df["start_datetime_noon"] <= dt.datetime(2026, 1, 31, 23, 59))] 
+
         # FIXME partition into multiple datasets (small enough to constraint shared) --> discuss with Martijn. Suggest solve individually, then evaluate qos together?
         # FIXME partitioning can be done by 
 
@@ -289,6 +309,9 @@ def read_centrica(timestep = 900, new_read=False, calibrate_setpoint = False):
 
         # save df as parquet
         df.to_parquet('data/centrica_data_processed.parquet')
+
+    # filter for testing NOTE TEST TESTING ASLDKFHASDKLF
+    # df = df[df['asset_id'].isin(df['asset_id'].unique()[:2])]
 
     #FIXME return instance for specific cluster identifier
     # # asr to multiday
@@ -343,8 +366,8 @@ def read_dk(timestep = 900, new_read=False, calibrate_setpoint = False):
         df['start_datetime'] = pd.to_datetime(df['t_conn'],format = '%Y-%m-%d %H:%M:%S')
         df['end_datetime'] = pd.to_datetime(df['t_dc'],format = '%Y-%m-%d %H:%M:%S')
 
-        # filter a month of data (2024)
-        df = df[(df["start_datetime"] >= dt.datetime(2024, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2024, 1, 31, 23, 59))] 
+        # filter a year of data (2024)
+        df = df[(df["start_datetime"] >= dt.datetime(2024, 1, 1, 0, 0))&(df["start_datetime"] <= dt.datetime(2024, 12, 31, 23, 59))] 
         # start date
         df['start_date'] = df["start_datetime"].map(lambda t: t.date())
         # seconds indices 
@@ -376,7 +399,6 @@ def read_dk(timestep = 900, new_read=False, calibrate_setpoint = False):
         df['energy_kwh_feasibilitybound'] = (1000*tau*df['power_capacity']*(df['end_datetime_quarters_noon'] - df['start_datetime_quarters_noon'])).map(lambda t: math.floor(t))/1000
         df['energy_kwh'] = df['energy'].map(lambda t: math.floor(t))/1000
         df['total_energy'] = df[['energy_kwh', 'energy_kwh_feasibilitybound']].min(axis = 1)
-        print(df[df['energy_kwh_feasibilitybound']<df['energy_kwh']][['energy_kwh_feasibilitybound', 'energy_kwh', 'total_energy']])
         # FIXME plot sessions per day. df["start_date_noon"].value_counts()
         #@Martijn for now filtering out EVs that have already charged that day
         df = (df.groupby(["start_date_noon", "CBIDs"], as_index=False).first()) # reduces sessions from 57577 to 57355, unique ids stays at 9823
@@ -393,7 +415,15 @@ def read_dk(timestep = 900, new_read=False, calibrate_setpoint = False):
         # print(len(df[df['zipcode'] == 8900]))
 
     # filter for testing NOTE TEST TESTING ASLDKFHASDKLF
-    # df = df[df['CBIDs'].isin(df['CBIDs'].unique()[:50])]
+    # df = df[df['CBIDs'].isin(df['CBIDs'].unique()[:2])]
+
+    print("Nr final sessions, nr Ids = {}, {}".format(len(df),len(df['CBIDs'].unique())))
+    print("Nr sessions with adjusted energy = {}".format(len(df[df['total_energy'] > df['energy_kwh_feasibilitybound']])))
+
+    # get min dwell, max dwell, avg dwell
+    print("Dwell time min, max, avg in seconds = {}, {}, {}".format(df["duration_seconds"].min(), df["duration_seconds"].max(), df["duration_seconds"].mean()))
+    # get min energy, max energy, avg energy
+    print("Energy min, max, avg in seconds = {}, {}, {}".format(df["total_energy"].min(), df["total_energy"].max(), df["total_energy"].mean()))
 
     # print(df.columns)
 
